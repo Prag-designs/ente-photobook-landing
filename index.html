@@ -1,0 +1,1415 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ente Photobook</title>
+<!-- the hero's scroll animation runs on wide screens only; phones and small tablets get the finished book, still (boss 1 Dec) -->
+<script>try{if(!matchMedia("(prefers-reduced-motion: reduce)").matches&&matchMedia("(min-width: 901px)").matches)document.documentElement.classList.add("anim")}catch(e){}</script>
+<!-- on a screen wider than a 16-inch laptop (1728 px) the whole page is the laptop layout scaled up, so a monitor shows the
+     same composition bigger instead of a laptop-sized page in a sea of green (boss 1 Dec). The zoom also stops where the
+     page would get shorter than 900 px, so an ultrawide gets a wider page instead of a squashed one. --zf carries the factor for
+     the few sizes taken from the screen height or width, which zoom would otherwise scale twice, and window.ZF lets the
+     scripts turn what the browser reports on screen (getBoundingClientRect, scrollY, innerHeight) back into page px. -->
+<!-- Two guards (review 1 Dec): the factor is taken in device px over the pixel ratio at load, so the visitor's own browser
+     zoom (Cmd + / -) still works; and the page stays unzoomed where zoom is missing or where the engine scales container
+     units (cqw) twice under zoom, as WebKit does, which would break the footer and the How it works cards. -->
+<script>(function(){var d=document.documentElement,r0=devicePixelRatio||1,ok=false;
+try{if(CSS.supports("zoom","2")){var c=document.createElement("div"),k=document.createElement("div");c.style.cssText="position:absolute;visibility:hidden;width:400px;container-type:inline-size;zoom:2";k.style.cssText="width:50cqw";c.appendChild(k);d.appendChild(c);ok=k.offsetWidth===200;c.remove()}}catch(e){}
+function z(){var q=(devicePixelRatio||1)/r0,f=ok?Math.max(1,Math.min(innerWidth*q/1728,innerHeight*q/900)):1;d.style.zoom=f>1?f:"";d.style.setProperty("--zf",f);window.ZF=f}z();addEventListener("resize",z)})()</script>
+<!-- Rough pass. The real page bundles these fonts like the app does. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Gochi+Hand&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@900&text=Build%20with%20love%2C%20so%20much%20love.&display=swap" rel="stylesheet">
+<style>
+/* System: type 14 / 16 / 18 / 24 / 44 / 84. Space from 4 8 12 16 24 32 48 64 96 128.
+   Radius 8 for surfaces, 999 for the field and buttons. Green only on actions and the hero "book". */
+:root {
+    --sv: calc(100svh / var(--zf, 1)); /* one screen height, the same under the big-screen zoom */
+    --green: #08c225;
+    --green-hover: #07ad21;
+    --yellow: #f2c14e;
+    --paper: #fbf8f2;
+    --paper-2: #f3eee4;
+    --ink: #13221a;
+    --muted: #5e6b63;
+    --line: rgba(19, 34, 26, .12);
+    --nav: 72px;
+    --out: cubic-bezier(.16, 1, .3, 1);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; overflow-x: clip; }
+body { background: var(--paper); color: var(--ink); font: 400 16px/1.55 Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased; overflow-x: clip; }
+img { display: block; max-width: 100%; }
+a { color: inherit; text-decoration: none; }
+.wrap { width: min(1200px, calc(100% - 48px)); margin: 0 auto; }
+h1, h2, h3 { font-family: Outfit, sans-serif; font-weight: 700; }
+h2 { font-size: clamp(32px, 3.4vw, 44px); line-height: 1.08; letter-spacing: -.025em; }
+h3 { font-size: 18px; line-height: 1.3; font-weight: 600; letter-spacing: -.01em; }
+.sub { margin-top: 12px; font-size: 18px; color: var(--muted); }
+
+/* Nav */
+nav { position: sticky; top: 0; z-index: 20; background: var(--paper); } /* solid, so nothing ghosts through it on scroll */
+nav .wrap { display: flex; align-items: center; justify-content: space-between; height: var(--nav); }
+.brand { display: flex; align-items: center; gap: 8px; }
+.brand img { height: 22px; }
+.brand span { font: 400 30px/1 "Gochi Hand", cursive; color: var(--green); transform: translateY(2px); }
+.btn { display: inline-flex; align-items: center; justify-content: center; height: 48px; padding: 0 24px; border-radius: 999px; border: 0; cursor: pointer;
+    font: 600 16px/1 Outfit, sans-serif; background: var(--green); color: #fff; white-space: nowrap; transition: background-color .2s ease, transform .16s var(--out); }
+.btn:hover { background: var(--green-hover); }
+.btn:active { transform: scale(.97); }
+nav .btn { height: 40px; padding: 0 16px; }
+nav .btn .short { display: none; }
+
+/* Album field */
+.album { display: flex; align-items: center; width: 100%; background: #fff; border-radius: 999px; padding: 4px 4px 4px 24px; }
+.album input { flex: 1; min-width: 0; width: 0; border: 0; outline: 0; background: transparent; font: 500 16px Inter, sans-serif; color: var(--ink); }
+.album input::placeholder { color: #8b958f; }
+.start { display: grid; gap: 12px; justify-items: center; width: min(480px, 100%); margin: 32px auto 0; }
+.linkbtn { background: none; border: 0; cursor: pointer; padding: 8px; font: 500 16px/1 Outfit, sans-serif; color: #fff;
+    text-decoration: underline; text-decoration-color: rgba(255, 255, 255, .7); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.linkbtn:hover { text-decoration-color: #fff; }
+
+/* ── Hero ───────────────────────────────────────────────────────────────
+   First screen: the words in the middle with the loose prints around them, and only the top
+   of the book peeking in at the bottom. Scrolling brings the book up and pins it in the middle
+   of the screen. Each print flies along an arc into the empty frame waiting for it, tilts into
+   the page, loses its white border and stays there as the page photo. Then the page moves on. */
+.opener { --run: 640px; --pinh: calc(var(--pg) + 96px); }
+.hero { position: relative; z-index: 2; display: flex; flex-direction: column; justify-content: center; text-align: center; }
+.bookrun { position: relative; z-index: 3; height: calc(var(--pinh) + var(--run)); }
+.bookpin { position: sticky; top: calc(var(--nav) + (var(--sv) - var(--nav) - var(--pinh)) / 2); height: var(--pinh); }
+html:not(.anim) .bookrun { height: auto; }
+html:not(.anim) .bookpin { position: relative; top: 0; height: auto; }
+.hero .copy { position: relative; z-index: 4; width: min(860px, calc(100% - 48px)); margin: 0 auto; }
+.hero h1 .ln { display: block; }
+.hero h1 .w { display: inline-block; }
+
+.bookstage { position: relative; width: calc(var(--pg) * 2); height: var(--pg); margin: 0 auto; perspective: 1600px; perspective-origin: 50% -30%; }
+.book { position: absolute; inset: 0; display: flex; transform-style: preserve-3d; transform-origin: 50% 100%; transform: rotateX(calc(var(--tilt) * 1deg)); }
+.pg { position: relative; width: var(--pg); height: var(--pg); }
+/* The real book, drawn from the app's own numbers (web/apps/photobook, lib/layouts.ts + printLayout.ts):
+   white 21 x 21 cm pages, 25 mm margins, photos 1 mm apart, captions in light Inter #555 centred in the margin.
+   Shown as a layflat spread: both pages lie flat and meet in a fine crease. */
+.pg::after { content: ""; position: absolute; top: 0; bottom: 0; pointer-events: none; }
+.pg.l::after { right: 0; }
+.pg.r::after { left: 0; }
+.slot { position: absolute; left: calc(var(--sx) * 100%); top: calc(var(--sy) * 100%); width: calc(var(--sw) * 100%); height: calc(var(--sh) * 100%); }
+.pg .cap { position: absolute; left: 4.762%; width: 90.476%; top: 92.857%; height: 2.381%; display: flex; align-items: center; justify-content: center;
+    font: 300 calc(var(--pg) * .016) / 1.4 Inter, sans-serif; color: #555; white-space: nowrap; }
+
+/* A print's box IS its frame in the book. The script moves it out to the desk and back. */
+.print { position: absolute; z-index: 3; left: calc((var(--pp, 0) + var(--sx)) * var(--pg)); top: calc(var(--sy) * var(--pg));
+    width: calc(var(--sw) * var(--pg)); height: calc(var(--sh) * var(--pg)); transform-origin: 0 0; will-change: transform; }
+.print img { width: 100%; height: 100%; object-fit: cover; }
+.colophon { position: relative; margin-top: 48px; text-align: center; }
+/* the hero's reading book, shown only where the scroll animation is off (phones and small tablets, below) */
+.hflip { display: none; }
+
+/* the prints wait out of sight only until the script has laid them on the desk, then appear at once, no fade
+   (boss 30 Nov: "remove prints fade too") */
+.anim .opener .print { opacity: 0; }
+.anim .opener.go .print { opacity: 1; }
+
+/* ── Green hero (boss pick 26 Nov: "something in these lines", the green burst frame) ──────────────
+   Plain Ente green (rays removed, boss 26 Nov) and a plain white Outfit headline. No ink outlines, no hard
+   shadows, no doodle stickers (boss 26 Nov: people pay about $100 for this book, it has to look
+   credible). Clean white pills, the real layflat book with one soft shadow, and the three page
+   photos that fly into their frames on scroll. */
+.opener { --ink: #17130F; position: relative; background: #17b02f; /* a touch calmer than the brand green (boss 30 Nov: "green too poppy") */ margin-top: calc(-1 * var(--nav)); padding-top: var(--nav); --tilt: 12;
+    --pg: clamp(180px, min(calc(33vw / var(--zf, 1)), calc(var(--sv) - 300px)), 520px); } /* a bigger book (Rahul 30 Nov: "a larger more detailed book might help capture the actual feel of a book") */
+.opener .hero { --peek: calc(var(--pg) * .62); min-height: max(360px, calc(var(--sv) - var(--nav) - var(--peek))); padding: 16px 0 24px; }
+/* boss 30 Nov: the whole first screen (words, photos, book) sits a little lower under the nav */
+@media (min-width: 901px) { .opener .hero { margin-top: clamp(16px, calc(4svh / var(--zf, 1)), 48px); padding-bottom: calc(24px + clamp(48px, calc(9svh / var(--zf, 1)), 96px)); } } /* the whole hero sits higher, the words a little more than the book (boss 30 Nov: "move this section lil up", twice) */
+.opener .hero h1 { font: 800 clamp(44px, 5.6vw, 92px)/1 Outfit, sans-serif; letter-spacing: -.025em; color: #fff; }
+/* the font pairing from the first version (boss 30 Nov ref): bold Outfit, and "book" hand-lettered in Gochi Hand
+   with a yellow marker stroke under it. White on the green so it reads; still, no drawing animation. */
+.bookw { position: relative; display: inline-block; margin-left: .04em; font: 400 1.16em/1 "Gochi Hand", cursive; letter-spacing: 0; color: #fff; rotate: -3deg; }
+.bookw svg { position: absolute; left: -2%; width: 104%; bottom: -.04em; height: .22em; overflow: visible; }
+.bookw path { fill: none; stroke: var(--yellow); stroke-width: 8; stroke-linecap: round; }
+.opener .album .btn { height: 44px; }
+.opener .colophon { font: 500 14px/1.4 Outfit, sans-serif; color: rgba(255, 255, 255, .9); }
+/* a soft warm shadow round the screen edges over the green (boss 30 Nov: "that shadow on top"). It is pinned
+   to the screen while the green is on it, so the frame stays put as the book scrolls under it. */
+.opener .glow { position: sticky; top: 0; height: var(--sv); margin: calc(-1 * var(--nav)) 0 calc(var(--nav) - var(--sv)); pointer-events: none; z-index: 6;
+    box-shadow: inset 0 0 clamp(72px, calc(9vw / var(--zf, 1)), 160px) rgba(0, 56, 12, .3); }
+.opener { overflow: clip; } /* the pinned shadow layer hangs below the green by design; clip it there so it never tints the cream */
+/* The green is a desk mat in window light (boss 30 Nov ref: the orange mat with sun on it, "without grid,
+   dots maybe, in our green"): a fine dot grid edge to edge, no frame line (boss 30 Nov: "remove the box
+   stroke"), and soft window and leaf shadows falling across it from the top left. */
+.opener { --u: 24px; }
+.mat { position: absolute; inset: 0; z-index: 0; pointer-events: none;
+    background: radial-gradient(circle, rgba(255, 255, 255, .12) 1px, transparent 1.6px) 50% 50% / var(--u) var(--u); /* half as strong (boss 1 Dec: "reduce the opacity of these dots") */
+    background-attachment: fixed; } /* the dots hold still on screen while the page scrolls, like the light (boss 30 Nov: "dot has to be static") */
+/* the photo between "Your" and "memories", back from the first version (boss 30 Nov) */
+.chip { display: inline-block; width: 1.24em; height: .78em; margin: 0 .04em; vertical-align: -.04em; border-radius: 10px; overflow: hidden; rotate: -4deg;
+    box-shadow: 0 0 0 4px #fff, 0 12px 24px -10px rgba(0, 48, 12, .5); }
+.chip img { width: 100%; height: 100%; object-fit: cover; }
+/* the settle (Rahul 30 Nov: "a subtle effect when the pictures settle into place, like a wow moment"): each photo
+   is the die-cut sticker from the merch page's sticker band (boss 30 Nov: "check this section"), with a white edge.
+   Picked up off the desk it rises: bigger, curled a little, drifting on the air, its shadow soft and far below. It
+   arrives over its frame, drops fast and the shadow rushes in tight. No squash, no wobble. Then the white edge melts
+   away and it is print, and when the last one is in, the caption prints under the spread. The script drives --b, --ir,
+   the shadows and the transform. --c stays 0; the sticker's clip-path reads it. */
+.opener .print { --c: 0px; }
+/* the shimmer (boss 30 Nov: "we need shimmer, improve it"): the window's reflection on glossy paper, a bright, narrow
+   streak with a thinner one beside it, added onto the photo and the white edge alike, clipped to the sticker's rounded
+   shape. It rides the sticker's tilt in the air and gives one crisp glint as it is pressed down; the script moves it. */
+.opener .gl { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; pointer-events: none; }
+.opener .gl i { position: absolute; left: 50%; top: 50%; opacity: 0; mix-blend-mode: screen; will-change: transform, opacity;
+    background: linear-gradient(90deg, rgba(255, 251, 242, 0) 6%, rgba(255, 251, 242, .05) 16%, rgba(255, 251, 242, .85) 28%, rgba(255, 251, 242, .85) 31%,
+        rgba(255, 251, 242, .05) 42%, rgba(255, 251, 242, 0) 52%, rgba(255, 251, 242, 0) 64%, rgba(255, 251, 242, .45) 68%, rgba(255, 251, 242, 0) 72%); }
+.opener .print { --b: 0px; --ir: 0px; }
+.opener .stk { position: absolute; inset: 0; background: #fff; border-radius: inherit;
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%); }
+.opener .stk img { position: absolute; left: var(--b); top: var(--b); width: calc(100% - 2 * var(--b)); height: calc(100% - 2 * var(--b)); border-radius: var(--ir); }
+.anim .opener .pg .cap { opacity: 0; translate: 0 4px; transition: opacity .6s var(--out), translate .6s var(--out); }
+.anim .opener .bookstage.full .pg .cap { opacity: 1; translate: 0 0; }
+.opener .bookrun { padding-bottom: 48px; }
+/* ── The book in the window light. The light comes from the top left, as on the leaf shadows over the mat,
+   so the book is lit from there: the board's top and left edges catch it, the page block's far side is in shade, the
+   pages are a touch brighter towards the window, the gutter is a soft lopsided valley, and the board sits on the mat
+   in a tight contact shadow with a longer soft one falling away from the window. Sized from --pg throughout (a page
+   is about 180 px on a phone, 520 px on a big screen), with floors so the phone keeps a thick block.
+   --lw: the page block showing past the top sheet, at the outer sides and along the foot (r4, r5); --sq: the board
+   square past the page block; --bt: the board's thickness at the front; --lu: one step of the leaf pattern, rounded to a
+   whole pixel so the leaves never shimmer as the page scrolls; --la: how strongly the leaves show. */
+.opener .book { --lw: max(7px, calc(var(--pg) * .022)); --lt: var(--lw); --sq: max(4px, calc(var(--pg) * .016));
+    --bt: max(3px, calc(var(--pg) * .01)); --hl: max(1px, calc(var(--pg) * .002)); --lu: 1px; --la: 1; }
+@supports (width: round(1px, 1px)) { .opener .book { --lu: max(1px, round(calc(var(--pg) * .002), 1px)); } } /* 1 px up to a 750 px page */
+@media (max-width: 900px) { .opener .book { --la: 1.5; } } /* a small book's leaves need a little more contrast to read as leaves */
+.opener .bk-ao, .opener .bk-edge, .opener .bk-foot { position: absolute; pointer-events: none; }
+/* the page block's footprint on the board: occlusion where it sits, deeper on the side away from the window. The
+   clip keeps that shadow off the board beside the two mitred top corners. Under it, paper the exact shape of the
+   block, so wherever two pieces of the block meet at a fractional pixel the seam shows paper, never the board. */
+.opener .bk-ao { left: calc(-1 * var(--lw)); top: 0; width: calc(100% + 2 * var(--lw)); height: calc(100% + var(--lw)); --o: calc(var(--pg) * .08);
+    clip-path: polygon(var(--lw) calc(-1 * var(--o)), calc(100% - var(--lw)) calc(-1 * var(--o)), calc(100% - var(--lw)) 0, 100% var(--lw), calc(100% + var(--o)) var(--lw),
+        calc(100% + var(--o)) calc(100% + var(--o)), calc(-1 * var(--o)) calc(100% + var(--o)), calc(-1 * var(--o)) var(--lw), 0 var(--lw), var(--lw) 0);
+    box-shadow: calc(var(--pg) * .002) calc(var(--pg) * .003) max(1px, calc(var(--pg) * .005)) rgba(0, 22, 6, .5),
+        calc(var(--pg) * .006) calc(var(--pg) * .01) calc(var(--pg) * .022) rgba(0, 22, 6, .32); }
+.opener .bk-ao::before { content: ""; position: absolute; inset: 0; background: #e6e4df;
+    clip-path: polygon(var(--lw) 0, calc(100% - var(--lw)) 0, 100% var(--lw), 100% 100%, 0 100%, 0 var(--lw)); }
+/* the page block, as two fore-edges and one foot. Each leaf under the top sheet shows as a faint, uneven line (a
+   whole-pixel pattern of 7 steps with leaves at 1, 3 and 6 on the fore-edges and at 2, 4 and 6 on the foot, so the
+   spacing is uneven and the two faces do not join into frames at the corners). The fore-edges start at the top
+   corners and widen at 45 degrees (a clean mitre, no staircase); the foot is one piece from cover to cover, mitred
+   into both, so nothing parts at the gutter. Each face has its own light: the window-side fore-edge is pale, the far
+   one in shade, the foot in shade too and darker away from the window. */
+.opener .bk-edge { top: 0; width: var(--lw); height: calc(100% + var(--lw)); }
+.opener .bk-edge.l { left: calc(-1 * var(--lw)); clip-path: polygon(100% 0, 100% calc(100% - var(--lw)), 0 100%, 0 var(--lw));
+    background: linear-gradient(180deg, rgba(255, 255, 255, .3), rgba(255, 255, 255, 0) 45%),
+        repeating-linear-gradient(270deg, transparent 0 var(--lu), rgba(96, 84, 68, calc(.13 * var(--la))) 0 calc(2 * var(--lu)), transparent 0 calc(3 * var(--lu)),
+            rgba(96, 84, 68, calc(.08 * var(--la))) 0 calc(4 * var(--lu)), transparent 0 calc(6 * var(--lu)), rgba(96, 84, 68, calc(.15 * var(--la))) 0 calc(7 * var(--lu))),
+        linear-gradient(270deg, #f2f1ed, #e9e7e2 60%, #dfddd6); }
+.opener .bk-edge.r { left: 100%; clip-path: polygon(0 0, 100% var(--lw), 100% 100%, 0 calc(100% - var(--lw)));
+    background: repeating-linear-gradient(90deg, transparent 0 var(--lu), rgba(70, 60, 46, calc(.12 * var(--la))) 0 calc(2 * var(--lu)), transparent 0 calc(3 * var(--lu)),
+            rgba(70, 60, 46, calc(.08 * var(--la))) 0 calc(4 * var(--lu)), transparent 0 calc(6 * var(--lu)), rgba(70, 60, 46, calc(.14 * var(--la))) 0 calc(7 * var(--lu))),
+        linear-gradient(90deg, #e2e0db, #d9d7d1 60%, #cfccc5); }
+.opener .bk-foot { left: calc(-1 * var(--lw)); top: 100%; width: calc(100% + 2 * var(--lw)); height: var(--lw);
+    clip-path: polygon(var(--lw) 0, calc(100% - var(--lw)) 0, 100% 100%, 0 100%);
+    background: linear-gradient(90deg, rgba(255, 255, 255, .28), rgba(255, 255, 255, 0) 35%, rgba(60, 48, 34, 0) 60%, rgba(60, 48, 34, .07)),
+        repeating-linear-gradient(180deg, transparent 0 calc(2 * var(--lu)), rgba(84, 72, 56, calc(.1 * var(--la))) 0 calc(3 * var(--lu)), transparent 0 calc(4 * var(--lu)),
+            rgba(84, 72, 56, calc(.07 * var(--la))) 0 calc(5 * var(--lu)), transparent 0 calc(6 * var(--lu)), rgba(84, 72, 56, calc(.12 * var(--la))) 0 calc(7 * var(--lu))),
+        linear-gradient(180deg, #e4e2dd, #dbd8d2 60%, #d1cec7); }
+/* paper in window light: white, a touch brighter towards the window (top left) and a touch dimmer on the far page.
+   On the right page the paper climbs out of the gutter facing the window and catches it in a soft bright ridge.
+   All of it is the page's own background, under the photos, so a printed photo looks the same as a landed one. */
+.opener .pg { background: linear-gradient(135deg, #fff 32%, #fcfcfa 70%, #f9f8f5); }
+.opener .pg.r { background: linear-gradient(90deg, rgba(255, 255, 255, 0) 1.2%, #fff 3.2%, rgba(255, 255, 255, 0) 9%),
+    linear-gradient(135deg, #fefefd, #fbfaf8 45%, #f6f5f1); }
+.opener .slot { background: linear-gradient(135deg, #f8f7f4, #f3f2ee); }
+/* the gutter: no hard line. Both pages sink into one soft valley that darkens toward the spine, with a hairline crease
+   where they meet. The same valley as the How it works book, on every book on the page (boss 1 Dec: "I like this
+   depth, use the same middle depth for the rest of the book as well") */
+.opener .pg.l::after { width: 12%; z-index: 2; background: linear-gradient(90deg, rgba(30, 24, 16, 0), rgba(30, 24, 16, .03) 55%, rgba(30, 24, 16, .09) 88%, rgba(30, 24, 16, .16)); box-shadow: inset -1px 0 0 rgba(30, 24, 16, .14); }
+.opener .pg.r::after { width: 12%; z-index: 2; background: linear-gradient(270deg, rgba(30, 24, 16, 0), rgba(30, 24, 16, .03) 55%, rgba(30, 24, 16, .09) 88%, rgba(30, 24, 16, .16)); box-shadow: inset 1px 0 0 rgba(255, 255, 255, .28); }
+/* the hardcover: ivory book cloth (boss 1 Dec: white hardcover like the other books, he picked W2 Ivory; the same
+   fine weave as before, img/book/cloth-ivory.png multiplied over the ivory, never finer than the screen can draw),
+   an even square of board round the page block, its top and left edges catching the window, its thickness at the
+   front out of the light with a soft rounded edge that catches the window near the left and fades away from it, then
+   the shadow on the mat: tight and dark right under it, longer and softer away from the window */
+.opener .book::before { content: ""; position: absolute;
+    inset: calc(-1 * var(--sq)) calc(-1 * (var(--lw) + var(--sq))) calc(-1 * (var(--lt) + var(--sq) + var(--bt))); border-radius: max(2px, calc(var(--pg) * .008));
+    background:
+        linear-gradient(90deg, rgba(255, 255, 255, .55), rgba(255, 255, 255, .18) 60%, rgba(255, 255, 255, 0) 90%) 0 calc(100% - var(--bt)) / 100% var(--hl) no-repeat,
+        linear-gradient(90deg, rgba(120, 96, 58, .12), rgba(100, 78, 44, .2)) 0 100% / 100% var(--bt) no-repeat,
+        linear-gradient(180deg, rgba(255, 255, 255, .5), rgba(255, 255, 255, 0) var(--sq)),
+        linear-gradient(90deg, rgba(255, 255, 255, .35), rgba(255, 255, 255, 0) var(--sq)),
+        linear-gradient(270deg, rgba(90, 70, 40, .1), rgba(90, 70, 40, 0) var(--sq)),
+        linear-gradient(135deg, rgba(255, 255, 255, .3), rgba(255, 255, 255, 0) 30%, rgba(90, 70, 40, 0) 55%, rgba(90, 70, 40, .12)),
+        url(img/book/cloth-ivory.png) 0 0 / max(64px, calc(var(--pg) * .128)) repeat,
+        linear-gradient(180deg, #fbf6ea, #ebe2cf);
+    background-blend-mode: normal, normal, normal, normal, normal, normal, multiply, normal;
+    box-shadow: inset 0 var(--hl) 0 rgba(255, 255, 255, .8), inset var(--hl) 0 0 rgba(255, 255, 255, .5),
+        inset calc(-1 * var(--hl)) 0 0 rgba(90, 70, 40, .14), inset 0 calc(-1 * var(--hl)) 0 rgba(90, 70, 40, .2),
+        0 var(--hl) max(1px, calc(var(--pg) * .003)) rgba(0, 28, 7, .65),
+        calc(var(--pg) * .003) calc(var(--pg) * .012) calc(var(--pg) * .018) rgba(0, 32, 8, .48),
+        calc(var(--pg) * .036) calc(var(--pg) * .06) calc(var(--pg) * .1) calc(var(--pg) * -.012) rgba(0, 40, 10, .46); }
+/* at the foot of the gutter the leaves dip into the binding: a soft shade where the two page blocks meet */
+.opener .book::after { content: ""; position: absolute; left: calc(50% - var(--pg) * .04); width: calc(var(--pg) * .08); bottom: calc(-1 * var(--lt)); height: var(--lt);
+    pointer-events: none; background: radial-gradient(50% 100% at 50% 0, rgba(50, 40, 28, .16), rgba(50, 40, 28, 0)); }
+.slot.pre { overflow: hidden; }
+.slot.pre img { width: 100%; height: 100%; object-fit: cover; }
+/* nav over the green: clear, white logo, a plain white pill */
+nav.on-green { background: transparent; }
+/* no bar over the mat (boss 30 Nov: the flat green strip cut across it). Over the green the nav slides away
+   while you scroll down and comes back when you scroll up, so it never sits on the headline. */
+nav { transition: transform .32s var(--out); }
+nav.on-green.away { transform: translateY(-100%); }
+nav.on-white { background: #fff; } /* over the white How it works section, so there is no cream band */
+nav.on-green .brand img { filter: brightness(0) invert(1); }
+nav.on-green .brand span { color: #fff; }
+nav.on-green .btn { background: #fff; color: #17130F; }
+nav.on-green .btn:hover { background: #fff8e6; }
+
+/* ── Sections ── */
+section { padding: 128px 0; }
+
+/* FAQ, version A of the GPT set (boss 30 Nov picked it): the heading, one line, the button and the help
+   address on the left, the questions on the right. The open question sits on a white card with a green minus,
+   the closed ones have a pale round plus. Each answer opens and closes on its own, in place: one-at-a-time meant
+   the answer above you closed as you tapped, so either your question slid away or the page scrolled under you
+   (boss 30 Nov, twice: "lil janky"). Now nothing above the pointer ever moves. */
+.faq-row { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 64px; align-items: start; }
+.faq-intro { padding-top: 8px; }
+.faq-intro .btn { margin-top: 32px; }
+.faq-help { margin-top: 24px; font-size: 14px; color: var(--muted); }
+.faq-help a { color: #0b7d20; font-weight: 600; } /* a deeper green than the buttons so 14px text still reads (4.9:1 on the cream) */
+.faq-help a:hover { text-decoration: underline; text-underline-offset: 3px; }
+/* the window light over the whole page (Rahul 30 Nov: "distribute the leaf effect throughout the page"; boss
+   30 Nov: "shadow has to be top on everything as layer wise"): one layer fixed to the screen, above every
+   section, photo, card and the nav, from the top of the page down to the footer.
+   Lighter than before (boss: "reduce the leaf shadow opacity"). */
+.sky { position: fixed; inset: 0; z-index: 30; pointer-events: none; }
+.sky canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .04; } /* the boss's own setting from the hero tuner (30 Nov) */
+/* every part of a switch (the slide, the white, the shadow, the corners) runs on one curve and one length so the
+   card moves as one thing (boss 30 Nov: "lil janky"; the corners used to snap square while the white faded) */
+details { padding: 24px; border-bottom: 1px solid var(--line); interpolate-size: allow-keywords;
+    transition: background-color .3s var(--out), box-shadow .3s var(--out), border-color .3s var(--out), border-radius .3s var(--out); }
+/* two open answers in a row join into one card with a hairline between them; a gap would push the lower one down */
+details[open]:has(+ details[open]) { border-bottom-left-radius: 0; border-bottom-right-radius: 0; border-bottom-color: var(--line); }
+details[open] + details[open] { border-top-left-radius: 0; border-top-right-radius: 0; }
+details[open] { background: #fff; border-radius: 12px; border-bottom-color: transparent;
+    box-shadow: 0 1px 2px rgba(19, 34, 26, .04), 0 12px 32px -16px rgba(19, 34, 26, .16); }
+details:has(+ details[open]) { border-bottom-color: transparent; } /* no hairline sitting on the card's top edge */
+/* the answer slides open where the browser can (Chrome); elsewhere it just appears */
+details::details-content { height: 0; overflow: clip; transition: height .3s var(--out), content-visibility .3s allow-discrete; }
+details[open]::details-content { height: auto; }
+summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 24px; font: 700 18px/1.4 Outfit, sans-serif; letter-spacing: -.01em; } /* heavier, as in the picked GPT frame */
+summary::-webkit-details-marker { display: none; }
+summary:focus-visible { outline: 2px solid var(--green); outline-offset: 8px; border-radius: 4px; }
+/* the round toggle: a plus drawn from two bars; open, the circle turns green and the upright bar folds away */
+summary::after { content: ""; flex: none; width: 32px; height: 32px; border-radius: 50%; color: var(--ink);
+    background: linear-gradient(currentColor, currentColor) center / 12px 2px no-repeat, linear-gradient(currentColor, currentColor) center / 2px 12px no-repeat, rgba(19, 34, 26, .07);
+    transition: background-color .2s ease, background-size .2s var(--out), color .2s ease; }
+details[open] summary::after { color: #fff; background-color: var(--green); background-size: 12px 2px, 2px 0; }
+@media (hover: hover) and (pointer: fine) { details:not([open]) summary:hover::after { background-color: rgba(19, 34, 26, .12); } }
+details p { padding-top: 8px; color: var(--muted); max-width: 36em; text-wrap: pretty; } /* padding, not margin: a margin leaks out of the sliding box and hopped 8px after every close */
+@media (prefers-reduced-motion: reduce) { details, details::details-content, summary::after { transition: none; } }
+
+/* Closing: the finished books on the shelf, one line and one button, then the footer row. */
+.closing { border-top: 1px solid var(--line); padding-top: 96px; }
+.closing-row { display: grid; grid-template-columns: 1fr 1.15fr; gap: 48px; align-items: center; }
+.closing-copy h2 { max-width: 11em; }
+.closing-copy .btn { margin-top: 32px; }
+/* The shelf (boss 30 Nov picked version B of the GPT set, then "use the images only"): the picked scene as one
+   photograph, img/book/shelf.jpg, made from a Codex render of that frame. Its wall was evened out to pure white,
+   and its edges fade to white, so with multiply the white takes the page's own cream and no edge of the picture shows. */
+.closing-art .shelf { display: block; width: 100%; height: auto; mix-blend-mode: multiply; }
+
+/* Footer (boss 1 Dec, from the Marketing Figma frame): the green panel with the duck crowd. On wide screens
+   every part sits where it does in the 1440 frame and scales with the panel (--u is one Figma pixel); on
+   phones and tablets it stacks. Gilroy has no web licence here, so Outfit stands in. */
+.foot { position: relative; margin-top: 96px; overflow: hidden; background: #08c225; border-radius: min(54px, 3.73vw) min(54px, 3.73vw) 0 0; }
+.foot-in { position: relative; width: min(1440px, 100%); aspect-ratio: 1440.47 / 1067.66; margin: 0 auto; container-type: inline-size; --u: calc(100cqw / 1440.47); }
+.foot-in > * { position: absolute; }
+.f-blobs { left: calc(-110 * var(--u)); top: calc(-86 * var(--u)); width: calc(1666 * var(--u)); max-width: none; height: auto; pointer-events: none; }
+.f-logo { left: calc(116.1 * var(--u)); top: calc(174.2 * var(--u)); width: calc(150.58 * var(--u)); }
+.f-logo img { width: 100%; height: auto; }
+.f-line { left: calc(113.2 * var(--u)); top: calc(258 * var(--u)); font: 900 calc(100.12 * var(--u))/.82 Nunito, sans-serif; letter-spacing: -.04em; color: #fff; white-space: nowrap; }
+.f-us { left: calc(116.3 * var(--u)); top: calc(451 * var(--u)); font: 800 calc(30.85 * var(--u))/1 Outfit, sans-serif; letter-spacing: -.04em; color: #333; rotate: -.4deg; }
+.f-links { left: calc(1027.7 * var(--u)); top: calc(152.7 * var(--u)); display: grid; grid-template-columns: calc(166.9 * var(--u)) auto; align-items: start; }
+.f-links ul { list-style: none; }
+.f-links a { display: block; font: 600 calc(24 * var(--u))/calc(50.8 * var(--u)) Outfit, sans-serif; color: #000; white-space: nowrap; transition: color .3s ease; }
+.f-links a:hover { color: #fff; }
+.f-social { left: calc(1194.6 * var(--u)); top: calc(965 * var(--u)); display: flex; align-items: center; gap: calc(16.1 * var(--u)); }
+.f-social a { transition: opacity .3s ease; }
+.f-social a:hover { opacity: .6; }
+.f-social img { width: calc(38.8 * var(--u)); height: auto; }
+.f-social a:first-child img { width: calc(29 * var(--u)); }
+.f-ducks { left: calc(64.4 * var(--u)); top: calc(550.6 * var(--u)); width: calc(1025.9 * var(--u)); height: auto; }
+
+/* Mini books: the same page system as the big one (white pages, the app's layouts), lying flat. */
+.spread { display: flex; width: 100%; aspect-ratio: 2 / 1; }
+.leaf { position: relative; flex: 1; container-type: inline-size; }
+.leaf.l { box-shadow: -1px 1px 0 #f3f2ef, -2px 2px 0 #e2e0db; }
+.leaf.r { box-shadow: 1px 1px 0 #f3f2ef, 2px 2px 0 #e2e0db; }
+.leaf.l::after { content: ""; position: absolute; top: 0; bottom: 0; right: 0; box-shadow: inset -1px 0 0 rgba(40, 30, 20, .1); }
+.ph { position: absolute; left: calc(var(--x) * 1%); top: calc(var(--y) * 1%); width: calc(var(--w) * 1%); height: calc(var(--h) * 1%); overflow: hidden; background: #eee; }
+.ph img { width: 100%; height: 100%; object-fit: cover; }
+.lcap { position: absolute; left: 4.762%; width: 90.476%; top: 92.857%; height: 2.381%; display: flex; align-items: center; justify-content: center;
+    font: 300 1.6cqw / 1.4 Inter, sans-serif; color: #555; white-space: nowrap; }
+
+/* Reviews (boss 1 Dec picked the bento): one big spread, the quote card and three more photos of real books.
+   One customer so far, so one quote; its copy and name are placeholders for the review Laurens collects.
+   Rows are at least a column wide, so the photos are square; a longer quote makes its row taller. */
+.vbox { container-type: inline-size; }
+.vgrid { --c: calc((100cqw - 48px) / 4); display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(2, minmax(var(--c), auto));
+    grid-template-areas: "big big q a" "big big b c"; gap: 16px; margin-top: 48px; }
+.vt { position: relative; border-radius: 16px; overflow: hidden; background: var(--paper-2); }
+.vt img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.vt.big { grid-area: big; }
+.vt.big img { object-position: 22% 50%; } /* the square crop keeps the whole DONE! sign */
+.vt.a { grid-area: a; }
+.vt.b { grid-area: b; }
+.vt.c { grid-area: c; }
+.vq { grid-area: q; display: flex; flex-direction: column; justify-content: space-between; gap: 24px; padding: 32px; border: 1px solid var(--line); border-radius: 16px; background: #fff; }
+.vq blockquote { font: 600 clamp(18px, 1.7vw, 24px)/1.2 Outfit, sans-serif; letter-spacing: -.015em; color: var(--ink); text-wrap: pretty; }
+.vq figcaption { font-size: 14px; color: var(--muted); }
+.vq figcaption b { display: block; font: 600 16px/1.4 Inter, sans-serif; color: var(--ink); }
+
+/* How it works. Each card shows its step with the real things, no interface (boss 30 Nov: no gradients,
+   no UI chips): 1 the album's photos arrive in a grid; 2 a cursor drags two prints onto a page and the page
+   lays itself out; 3 the book's pages turn. Loops run only while the section is on screen (.play).
+   Motion per /emilskill: transform and opacity, custom ease-out for arrivals and ease-in-out for moves;
+   the page slots in card 2 change size. Reduced motion: each card shows its finished state. */
+.sgrid { list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 48px; }
+.step .n { display: block; }
+.step h3 { font-size: 24px; }
+.step p { max-width: 24em; }
+/* Apple vibe (boss 30 Nov: "try apple vibe"): the section turns white and each step is one quiet light grey
+   tile with a big radius, the words inside at the top and the real objects below. No colour, texture or dots
+   on the tiles; shadows are neutral and soft. */
+.steps { background: #fff; }
+.step { display: flex; flex-direction: column; background: #f5f5f7; border-radius: 28px; padding: 32px 32px 0; overflow: hidden; }
+.step .n { order: -3; margin-top: 0; font: 600 14px/1 Inter, sans-serif; color: #6e6e73; }
+.step h3 { order: -2; margin-top: 8px; color: #1d1d1f; letter-spacing: -.015em; }
+.step p { order: -1; margin-top: 8px; color: #6e6e73; font-size: 15px; line-height: 1.5; }
+.step .vis { position: relative; aspect-ratio: 1 / 1; container-type: size; overflow: hidden; margin: 16px -32px 0; }
+.steps:not(.play) .vis * { animation-play-state: paused !important; }
+.paper { box-shadow: 0 1px 1px rgba(0, 0, 0, .08), 0 12px 24px -12px rgba(0, 0, 0, .28); }
+
+/* 1: the album link is typed into the box, Import is pressed, and the album's photos drop out of it as
+   prints (boss 30 Nov: "i liked the prev version of link box", back from 215bd1a, now on the mat) */
+.s1 .field { position: absolute; left: 8cqw; right: 8cqw; top: 14cqh; height: 13cqh; display: flex; align-items: center; padding: 0 1.6cqh 0 5cqw;
+    background: #fff; border-radius: 999px; box-shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 12px 28px -14px rgba(0, 0, 0, .28);
+    font: 500 clamp(10px, 3.4cqw, 14px)/1 Inter, sans-serif; color: var(--ink); white-space: nowrap; }
+.s1 .typed { flex: 1; overflow: hidden; clip-path: inset(0 100% 0 0); animation: s1type 7s steps(22, end) infinite; }
+.s1 .go { flex: none; display: grid; place-items: center; height: 9.4cqh; padding: 0 4cqw; border-radius: 999px; background: var(--green); color: #fff; font-weight: 600;
+    animation: s1press 7s var(--out) infinite; }
+.s1 .tiles { position: absolute; left: 14cqw; right: 14cqw; top: 36cqh; display: grid; grid-template-columns: repeat(3, 1fr); gap: 2cqw; }
+.s1 .tile { aspect-ratio: 1; padding: .9cqw; background: #fff; border-radius: .5cqw; box-shadow: 0 1px 1px rgba(0, 0, 0, .08), 0 1.4cqw 2.6cqw -1.2cqw rgba(0, 0, 0, .3);
+    opacity: 0; transform: translateY(-14cqh) scale(.6); animation: s1tile 7s cubic-bezier(.23, 1, .32, 1) infinite; animation-delay: calc(var(--i) * 70ms); }
+.s1 .tile img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: .2cqw; }
+@keyframes s1type { 0%, 10% { clip-path: inset(0 100% 0 0); opacity: 1; } 26%, 88% { clip-path: inset(0 0 0 0); opacity: 1; } 94%, 100% { clip-path: inset(0 0 0 0); opacity: 0; } }
+@keyframes s1press { 0%, 32% { transform: scale(1); } 34% { transform: scale(.9); } 38%, 100% { transform: scale(1); } }
+@keyframes s1tile { 0%, 35% { opacity: 0; transform: translateY(-14cqh) scale(.6); } 45%, 88% { opacity: 1; transform: none; } 95%, 100% { opacity: 0; transform: translateY(4px) scale(.98); } }
+/* the cursors: each card has its own person's colour, like a shared document (boss 30 Nov: "use cursor here
+   as well, in a different colour, maybe yellow"; card 2 "pink cursor"). The arrow's tip is the point that clicks. */
+.step .cur { position: absolute; left: 0; top: 0; z-index: 6; width: 5.6cqw; margin: -.84cqw 0 0 -.84cqw; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .2)); }
+/* a soft, rounded arrow (boss 30 Nov ref: "like rounded cursor"): the same path drawn twice, a fat white stroke
+   for the rim and the colour on top, both with round joins, so every corner and the notch are rounded */
+.step .cur .ink { fill: var(--c); stroke: var(--c); }
+.step .cur svg { display: block; width: 100%; height: auto; }
+.step .cur b { position: absolute; left: 80%; top: 95%; padding: .5em .8em; border-radius: 999px; background: var(--c); color: #fff; font: 600 clamp(10px, 3.2cqw, 13px)/1 Inter, sans-serif; white-space: nowrap; }
+.s1 .cur { --c: #ffc21a; animation: s1cur 7s cubic-bezier(.77, 0, .175, 1) infinite; }
+.s1 .cur b { color: #1d1d1f; }
+.s2 .cur { --c: #ff4f9a; }
+@keyframes s1cur {
+    0% { transform: translate(104cqw, 64cqh) scale(1); }
+    8% { transform: translate(22cqw, 21cqh) scale(1); }
+    9% { transform: translate(22cqw, 21cqh) scale(.88); }
+    10% { transform: translate(22cqw, 21cqh) scale(1); }
+    16%, 24% { transform: translate(34cqw, 31cqh) scale(1); }
+    32% { transform: translate(79cqw, 21cqh) scale(1); }
+    33% { transform: translate(79cqw, 21cqh) scale(.88); }
+    34%, 38% { transform: translate(79cqw, 21cqh) scale(1); }
+    50%, 100% { transform: translate(104cqw, 64cqh) scale(1); }
+}
+
+/* 2: you change the layout, in the book (boss 1 Dec: one loose page "is misguiding, it is a hardcover"; he picked GPT
+   versions S1 + S2 combined). The open ivory book lies in the card, the same book as card 3; a layout bar floats above
+   it. The cursor walks the bar (boss 1 Dec: "do a little more layout animation, not only one"): one -> two side by
+   side -> one big + two small -> grid of four, and at every click the right page lays itself out again. Photos on the
+   page glide to their new boxes; a photo that joins fades in only once the box it lands in is clear. At the grid the
+   cat slides over and leaves an empty slot, the cursor brings a photo in from outside the card and drops it in, then
+   the page calmly goes back to one. Every layout is the app's own (25 mm margins, 1 mm gaps). One 18 s loop: the
+   timeline is written in ms (clicks at 1.8 s, 5.13 s, 8.46 s, drop 13.3 s, reset 15.6 s) and turned into the %s below. */
+.s2 .book2 { position: absolute; left: 6cqw; top: 36cqh; width: 88cqw; aspect-ratio: 2 / 1; }
+.s2 .book2 .sl { position: absolute; overflow: hidden; background: #eee; animation: 18s cubic-bezier(.77, 0, .175, 1) infinite; }
+.s2 .book2 .sl img, .s2 .drag img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.s2 .l1 { left: 11.905%; top: 11.905%; width: 76.190%; height: 76.190%; animation: none !important; }
+.s2 .book2 .r1 { left: 11.905%; top: 11.905%; width: 37.870%; height: 37.870%; animation-name: s2r1; } /* sized on its own too: without a size the photo spread over the whole page whenever the loop was not running */
+.s2 .book2 .r2 { left: 50.226%; top: 11.905%; width: 37.870%; height: 37.870%; animation-name: s2r2; }
+.s2 .book2 .r3 { left: 11.905%; top: 50.226%; width: 37.870%; height: 37.870%; animation-name: s2r3; }
+.s2 .book2 .r4 { left: 50.226%; top: 50.226%; width: 37.870%; height: 37.870%; animation-name: s2r4; }
+.s2 .hole { position: absolute; left: 50.226%; top: 50.226%; width: 37.870%; height: 37.870%; box-sizing: border-box; border: 1px dashed rgba(0, 0, 0, .28); border-radius: 2px;
+    animation: s2hole 18s cubic-bezier(.77, 0, .175, 1) infinite; } /* it sits under the photos, so it shows as the cat slides off it */
+/* the layout bar: the app's four layouts, the one in use in green */
+.s2 .bar { position: absolute; left: 29.3cqw; top: 11cqh; display: flex; gap: 1cqw; padding: 1.2cqw; background: #fff; border-radius: 999px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 12px 28px -14px rgba(0, 0, 0, .28); }
+.s2 .ic { display: grid; place-items: center; width: 9cqw; height: 7cqw; border-radius: 999px; color: #8e8e93; animation: 18s cubic-bezier(.77, 0, .175, 1) infinite; }
+.s2 .ic svg { display: block; width: 5.4cqw; height: auto; fill: none; stroke: currentColor; stroke-width: 1.6; }
+.s2 .ic.one { animation-name: s2i1; } .s2 .ic.two { animation-name: s2i2; } .s2 .ic.mix { animation-name: s2i3; } .s2 .ic.grid { animation-name: s2i4; }
+/* the photo carried in: lifted, a little turned, the size of the slot it lands in. Its top is the book's top (cqh) plus
+   the slot's depth in the book (cqw, the book is sized by width): WebKit draws .vis shorter than wide, and a plain 58.1cqh
+   landed the photo 14px above the slot there, so it jumped down at the drop */
+.s2 .drag { position: absolute; z-index: 5; left: 72.1cqw; top: calc(36cqh + 22.1cqw); width: 16.66cqw; aspect-ratio: 1; box-shadow: 0 1.6cqw 3.2cqw -1.2cqw rgba(0, 0, 0, .4);
+    animation: s2drag 18s cubic-bezier(.77, 0, .175, 1) infinite; }
+.s2 .cur { animation: s2cur 18s cubic-bezier(.77, 0, .175, 1) infinite; }
+/* one -> two: the pond narrows to the left half, the ducks fade in on the right once the pond has cleared it */
+@keyframes s2r1 {
+    0%, 11.333% { left: 11.905%; top: 11.905%; width: 76.190%; height: 76.190%; }
+    15.778%, 48.333% { left: 11.905%; top: 11.905%; width: 37.870%; height: 76.190%; }
+    52.222%, 89.167% { left: 11.905%; top: 11.905%; width: 37.870%; height: 37.870%; }
+    93.611%, 100% { left: 11.905%; top: 11.905%; width: 76.190%; height: 76.190%; }
+}
+/* two -> big + two: the ducks shorten to the top right, the cat fades in below them */
+@keyframes s2r2 {
+    0%, 14.889% { left: 50.226%; top: 11.905%; width: 37.870%; height: 76.190%; opacity: 0; transform: scale(.94); }
+    17.667%, 29.833% { left: 50.226%; top: 11.905%; width: 37.870%; height: 76.190%; opacity: 1; transform: none; }
+    34.278%, 86.667% { left: 50.226%; top: 11.905%; width: 37.870%; height: 37.870%; opacity: 1; transform: none; }
+    89.167%, 100% { left: 50.226%; top: 11.905%; width: 37.870%; height: 37.870%; opacity: 0; transform: none; }
+}
+/* big + two -> grid: the pond shortens to the top left, then the cat slides under it into the bottom left */
+@keyframes s2r3 {
+    0%, 33.389% { left: 50.226%; top: 50.226%; width: 37.870%; height: 37.870%; opacity: 0; transform: scale(.94); }
+    36.167%, 51.444% { left: 50.226%; top: 50.226%; width: 37.870%; height: 37.870%; opacity: 1; transform: none; }
+    55.889%, 86.667% { left: 11.905%; top: 50.226%; width: 37.870%; height: 37.870%; opacity: 1; transform: none; }
+    89.167%, 100% { left: 11.905%; top: 50.226%; width: 37.870%; height: 37.870%; opacity: 0; transform: none; }
+}
+@keyframes s2hole { 0%, 53.111% { opacity: 0; } 55.889%, 73.889% { opacity: 1; } 74.222%, 100% { opacity: 0; } }
+@keyframes s2r4 { 0%, 73.889% { opacity: 0; } 74.222%, 86.667% { opacity: 1; } 89.167%, 100% { opacity: 0; } }
+/* the icon under each click turns green between the press and its release; the reset back to one needs no click */
+@keyframes s2i1 { 0%, 10.667% { color: var(--green); background: rgba(8, 194, 37, .1); } 11.333%, 86.667% { color: #8e8e93; background: rgba(8, 194, 37, 0); } 88%, 100% { color: var(--green); background: rgba(8, 194, 37, .1); } }
+@keyframes s2i2 { 0%, 10.667% { color: #8e8e93; background: rgba(8, 194, 37, 0); } 11.333%, 29.167% { color: var(--green); background: rgba(8, 194, 37, .1); } 29.833%, 100% { color: #8e8e93; background: rgba(8, 194, 37, 0); } }
+@keyframes s2i3 { 0%, 29.167% { color: #8e8e93; background: rgba(8, 194, 37, 0); } 29.833%, 47.667% { color: var(--green); background: rgba(8, 194, 37, .1); } 48.333%, 100% { color: #8e8e93; background: rgba(8, 194, 37, 0); } }
+@keyframes s2i4 { 0%, 47.667% { color: #8e8e93; background: rgba(8, 194, 37, 0); } 48.333%, 86.667% { color: var(--green); background: rgba(8, 194, 37, .1); } 88%, 100% { color: #8e8e93; background: rgba(8, 194, 37, 0); } }
+@keyframes s2drag {
+    0%, 62.778% { opacity: 1; transform: translate(40cqw, 50cqh) rotate(8deg) scale(1.06); }
+    72.222% { opacity: 1; transform: translate(0cqw, 0cqh) rotate(-2deg) scale(1.06); }
+    73.889% { opacity: 1; transform: translate(0cqw, 0cqh) rotate(0deg) scale(1); }
+    74.222% { opacity: 0; transform: translate(0cqw, 0cqh) rotate(0deg) scale(1); }
+    74.556%, 100% { opacity: 0; transform: translate(40cqw, 50cqh) rotate(8deg) scale(1.06); }
+}
+@keyframes s2cur {
+    0%, 2.778% { transform: translate(122cqw, 40cqh) scale(1); }
+    9.444%, 10% { transform: translate(43.6cqw, 14.2cqh) scale(1); }
+    10.389% { transform: translate(43.6cqw, 14.2cqh) scale(.88); }
+    11.333%, 22.111% { transform: translate(43.6cqw, 14.2cqh) scale(1); }
+    25.444%, 28.5% { transform: translate(53.6cqw, 14.2cqh) scale(1); }
+    28.889% { transform: translate(53.6cqw, 14.2cqh) scale(.88); }
+    29.833%, 40.611% { transform: translate(53.6cqw, 14.2cqh) scale(1); }
+    43.944%, 47% { transform: translate(63.6cqw, 14.2cqh) scale(1); }
+    47.389% { transform: translate(63.6cqw, 14.2cqh) scale(.88); }
+    48.333%, 53.889% { transform: translate(63.6cqw, 14.2cqh) scale(1); }
+    62.778% { transform: translate(122cqw, calc(86cqh + 32cqw)) scale(1); } /* the same grab point on the photo as at the drop */
+    72.222% { transform: translate(82cqw, calc(36cqh + 32cqw)) scale(1); }
+    73.222% { transform: translate(82cqw, calc(36cqh + 32cqw)) scale(.88); }
+    74.222%, 75.556% { transform: translate(82cqw, calc(36cqh + 32cqw)) scale(1); }
+    82.222%, 100% { transform: translate(122cqw, 40cqh) scale(1); }
+}
+
+/* 3: the book, pages turning (the script below turns them) */
+.s3 .stage3 { position: absolute; inset: 0; perspective: 1400px; perspective-origin: 40% 50%; }
+.s3 .book3 { position: absolute; left: calc(8cqw + var(--sx, 0px)); top: calc(50% - (123cqw + var(--sw, 0px)) / 4 + var(--sy, 0px)); width: calc(123cqw + var(--sw, 0px)); aspect-ratio: 2 / 1; transform-style: preserve-3d; } /* centred without a translate: a transform on the book put its still pages on fractional pixels again */ /* flat, no tilt, big: it starts at the left and runs off the right edge so about 75% of it shows (boss 30 Nov) */
+.s3 .book3::before, .s2 .book2::before { content: ""; position: absolute; inset: -2.4% -1.6% -3.6%; border-radius: 3px; background: linear-gradient(180deg, #fbf6ea, #ebe2cf); box-shadow: inset 0 1px 0 #fff, inset 0 -1px 0 rgba(0, 0, 0, .1), 0 0 0 1px rgba(0, 0, 0, .06), 0 24px 32px -18px rgba(0, 0, 0, .35); } /* ivory boards, like the pricing book (boss 1 Dec: picked W2 of four whites) */
+.s3 .pg3, .s2 .pg2 { position: absolute; top: 0; width: 50%; height: 100%; background: #fff; overflow: hidden; }
+.s3 .pg3.l, .s2 .pg2.l { left: 0; box-shadow: -1px 1px 0 #f1f0ec, -2px 2px 0 #e2e0db, -3px 3px 0 #f1f0ec, -4px 4px 0 #dcd9d3; }
+.s3 .pg3.r, .s2 .pg2.r { left: 50%; box-shadow: 1px 1px 0 #f1f0ec, 2px 2px 0 #e2e0db, 3px 3px 0 #f1f0ec, 4px 4px 0 #dcd9d3; }
+/* the fold (boss 30 Nov: "separation is not great in the centre"): both pages sink into one soft valley that
+   darkens toward the spine, with a hairline crease where they meet. It sits over the photos, so a full-bleed
+   picture runs into the fold like it does in a printed layflat. */
+.s3 .pg3.l::after, .s2 .pg2.l::after { content: ""; position: absolute; z-index: 2; top: 0; bottom: 0; right: 0; width: 12%; pointer-events: none;
+    background: linear-gradient(90deg, rgba(30, 24, 16, 0), rgba(30, 24, 16, .03) 55%, rgba(30, 24, 16, .09) 88%, rgba(30, 24, 16, .16)); box-shadow: inset -1px 0 0 rgba(30, 24, 16, .14); }
+.s3 .pg3.r::after, .s2 .pg2.r::after { content: ""; position: absolute; z-index: 2; top: 0; bottom: 0; left: 0; width: 12%; pointer-events: none;
+    background: linear-gradient(270deg, rgba(30, 24, 16, 0), rgba(30, 24, 16, .03) 55%, rgba(30, 24, 16, .09) 88%, rgba(30, 24, 16, .16)); box-shadow: inset 1px 0 0 rgba(255, 255, 255, .28); }
+/* the page block under the spine: the stacked edges of both pages run straight across the middle, so the
+   green cover no longer peeks through a notch there */
+.s3 .book3::after, .s2 .book2::after { content: ""; position: absolute; left: calc(50% - 5px); width: 10px; top: 100%; height: 4px;
+    background: linear-gradient(180deg, #f1f0ec 25%, #e2e0db 25% 50%, #f1f0ec 50% 75%, #dcd9d3 75%); }
+.s3 .leaf3 { position: absolute; left: 50%; top: 0; width: 50%; height: 100%; transform-origin: 0 50%; transform-style: preserve-3d; z-index: 2; }
+/* the turning page is built by paperLeaf() below: see "A page that bends" */
+.s3 .pa { background: #fff; }
+.s3 .p { position: absolute; overflow: hidden; background: #eee; }
+.s3 .p img { width: 100%; height: 100%; object-fit: cover; }
+
+@media (prefers-reduced-motion: reduce) {
+    .s1 .typed { animation: none; clip-path: none; }
+    .s1 .cur { display: none; }
+    .s1 .tile { animation: none; opacity: 1; transform: none; }
+    .s2 .book2 .sl, .s2 .ic { animation: none; }
+    .s2 .ic.grid { color: var(--green); background: rgba(8, 194, 37, .1); }
+    .s2 .hole, .s2 .drag, .s2 .cur { display: none; }
+}
+
+/* Pricing */
+.pricing { background: #fff; }
+/* .flipbook: the reading book. It lives in the pricing card, and on phones and small tablets in the hero too. */
+/* one wide light grey panel like the How it works tiles: the open book on the left, the facts on the right */
+.offer { display: grid; grid-template-columns: 1.3fr 1fr; gap: 64px; align-items: center; margin-top: 48px; padding: 64px; border-radius: 28px; background: #f5f5f7; }
+.flipbook .spread { filter: drop-shadow(0 24px 32px rgba(0, 0, 0, .16)) drop-shadow(0 1px 1px rgba(0, 0, 0, .1)); }
+/* the book here starts closed, centred, showing its photo cover (the same cover as the closed book at the foot of
+   the page), and as it comes into view the cover swings open on the spine, its inside lands as the left page, and
+   the book slides over to lie open on "Paris, day three" (boss 30 Nov: "turning animation from closed look").
+   The cover is made by the script. */
+/* the depth is in each turning page's own transform (perspective(1800px)), not on the spread: the spread carries a
+   drop-shadow filter, and in Safari a filter flattens a perspective set on the same element, so the pages turned flat */
+.flipbook .spread { position: relative; }
+.flipbook .turn { position: absolute; left: 50%; top: 0; width: 50%; height: 100%; transform-origin: 0 50%; transform-style: preserve-3d; z-index: 2; }
+.flipbook .turn .face { position: absolute; inset: 0; overflow: hidden; container-type: inline-size; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.flipbook .turn .face.b { transform: rotateY(180deg); }
+.flipbook .turn .face.b::after { content: ""; position: absolute; top: 0; bottom: 0; right: 0; box-shadow: inset -1px 0 0 rgba(40, 30, 20, .1); }
+.flipbook .turn .shade { position: absolute; inset: 0; z-index: 3; pointer-events: none; opacity: 0; }
+.flipbook .turn .face.f .shade { background: linear-gradient(90deg, rgba(20, 20, 20, .04), rgba(20, 20, 20, .22)); }
+.flipbook .turn .face.b .shade { background: linear-gradient(270deg, rgba(20, 20, 20, .04), rgba(20, 20, 20, .18)); }
+/* the photo cover: full bleed, slightly rounded at the outer corners, the hinge groove pressed in next to the spine,
+   the board edge catching a little light, and the window light falling across it from the top left */
+.flipbook .turn .face.cover { background: #8a6a55; border-radius: 0 4px 4px 0; box-shadow: inset -1px -1px 0 rgba(0, 0, 0, .14), inset 0 1px 0 rgba(255, 255, 255, .18); }
+.flipbook .turn .cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.flipbook .turn .cover::before { content: ""; position: absolute; top: 0; bottom: 0; left: 4.2%; width: 1.4%; z-index: 1;
+    background: linear-gradient(90deg, rgba(0, 0, 0, .3), rgba(0, 0, 0, .05) 45%, rgba(255, 255, 255, .25) 70%, rgba(255, 255, 255, 0)); }
+.flipbook .turn .cover::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: inherit;
+    background: linear-gradient(120deg, rgba(255, 255, 255, .12), rgba(255, 255, 255, 0) 40%, rgba(0, 0, 0, 0) 65%, rgba(0, 0, 0, .14)); }
+/* The open book's details (boss 30 Nov: "make the details more and more flippings we need"). The script sets
+   --nl and --nr, the page lines showing on each side: more pages turned, a thicker block on the left.
+   - the hardcover boards show a little past the pages all round (ivory, boss 1 Dec: picked W2 of four whites)
+   - the page block at the outer edges and the foot, one fine line per few leaves
+   - the window light falls across the paper from the top left; a soft valley either side of the gutter
+   - a page lifting off throws a shadow on the page under it, strongest at the spine */
+.flipbook .bd { position: absolute; z-index: -1; top: -4px; bottom: calc(-1px * max(var(--nl), var(--nr)) - 5px); border-radius: 3px;
+    background: linear-gradient(180deg, #fbf6ea, #ebe2cf); box-shadow: inset 0 1px 0 #fff, inset 0 -1px 0 rgba(0, 0, 0, .1), 0 0 0 1px rgba(0, 0, 0, .06); }
+.flipbook .bd.l { left: calc(-1px * var(--nl) - 5px); right: 50%; border-radius: 3px 0 0 3px; }
+.flipbook .bd.r { right: calc(-1px * var(--nr) - 5px); left: 50%; border-radius: 0 3px 3px 0; }
+.flipbook .leaf, .flipbook .turn .face:not(.cover) { background: linear-gradient(155deg, #fff 38%, #fbfaf6 75%, #f6f4ef); }
+.flipbook .leaf.l::after, .flipbook .turn .face.b::after { width: 12%; z-index: 2; pointer-events: none; background: linear-gradient(90deg, rgba(30, 24, 16, 0), rgba(30, 24, 16, .03) 55%, rgba(30, 24, 16, .09) 88%, rgba(30, 24, 16, .16)); box-shadow: inset -1px 0 0 rgba(30, 24, 16, .14); } /* the How it works valley (boss 1 Dec) */
+/* the inside of the front board: it swings over with the cover and lands as the left board, so the board is never
+   seen arriving on its own. Same size as the left board, a hair behind the endpaper. */
+.flipbook .turn .face.bb { top: -4px; bottom: calc(-1px * max(var(--nl), var(--nr)) - 5px); right: calc(-1px * var(--nl) - 5px); overflow: visible; border-radius: 3px 0 0 3px;
+    background: linear-gradient(180deg, #fbf6ea, #ebe2cf); box-shadow: inset 0 1px 0 #fff, inset 0 -1px 0 rgba(0, 0, 0, .1), 0 0 0 1px rgba(0, 0, 0, .06); transform: rotateY(180deg) translateZ(-.5px); }
+.flipbook .leaf.r::before { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 12%; z-index: 2; pointer-events: none; background: linear-gradient(270deg, rgba(30, 24, 16, 0), rgba(30, 24, 16, .03) 55%, rgba(30, 24, 16, .09) 88%, rgba(30, 24, 16, .16)); box-shadow: inset 1px 0 0 rgba(255, 255, 255, .28); }
+.flipbook .cast { position: absolute; top: 0; bottom: 0; width: 50%; z-index: 1; opacity: 0; pointer-events: none; }
+.flipbook .cast.l { left: 0; background: linear-gradient(270deg, rgba(20, 16, 12, .22), rgba(20, 16, 12, .06) 45%, rgba(20, 16, 12, 0) 80%); }
+.flipbook .cast.r { right: 0; background: linear-gradient(90deg, rgba(20, 16, 12, .22), rgba(20, 16, 12, .06) 45%, rgba(20, 16, 12, 0) 80%); }
+/* A page that bends (boss 1 Dec: "now looks like a square flip, make it more like actual paper, don't go deep").
+   paperLeaf() builds a turning page from 6 strips, each hinged on the one nearer the spine (.sk inside .sk); each
+   strip carries its slice of the page on both sides (.sf front, .sb back), cut from one full page (.pp, 6 strips
+   wide, moved left by its own strip's offset) so the photos run on unbroken across the strips. The joins: each side
+   runs 1px past its hinge and 2px past its far edge, so every join is covered twice. WebKit leaves a sliver at the
+   edge of a photo where it is cut, and shows the strip's own paper there (white lines across the photos), so the
+   paper (.pa, a page-sized sheet under the photos) stops half a pixel past each strip's hinge: in that sliver the
+   strip underneath shows instead, and it carries the same photo. The shade (.sh) darkens a strip as it tips away
+   and covers exactly its own width, so the joins are never shaded twice. */
+.sk { position: absolute; top: 0; left: 0; width: calc(100% / 6); height: 100%; transform-origin: 0 50%; transform-style: preserve-3d; }
+.sk .sk { left: 100%; width: 100%; }
+.sf, .sb { position: absolute; top: 0; bottom: 0; left: -1px; width: calc(100% + 3px); overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.sb { transform: rotateY(180deg); visibility: hidden; } /* a still page shows its front; WebKit drew the back over it (each turn sets this itself) */
+.pp, .pa { position: absolute; top: 0; height: 100%; width: calc((100% - 3px) * 6); } /* (100% - 3px) is one strip */
+.pp { container-type: inline-size; }
+.flipbook .pa { background: linear-gradient(155deg, #fff 38%, #fbfaf6 75%, #f6f4ef); }
+.pp.f::after, .pp.b::after { content: ""; position: absolute; z-index: 2; top: 0; bottom: 0; width: 12%; pointer-events: none; }
+.pp.b::after { right: 0; background: linear-gradient(90deg, rgba(30, 24, 16, 0), rgba(30, 24, 16, .03) 55%, rgba(30, 24, 16, .09) 88%, rgba(30, 24, 16, .16)); box-shadow: inset -1px 0 0 rgba(30, 24, 16, .14); }
+.pp.f::after { left: 0; background: linear-gradient(270deg, rgba(30, 24, 16, 0), rgba(30, 24, 16, .03) 55%, rgba(30, 24, 16, .09) 88%, rgba(30, 24, 16, .16)); box-shadow: inset 1px 0 0 rgba(255, 255, 255, .28); }
+.sh { position: absolute; top: 0; bottom: 0; left: 1px; right: 2px; z-index: 3; pointer-events: none; opacity: 0; background: rgba(20, 20, 20, .2); }
+.sb .sh { left: 2px; right: 1px; }
+/* closed, the front board is the cover: as big as the board under it, so nothing of the back board peeks out */
+.flipbook .turn .face.cover { top: -4px; bottom: calc(-1px * max(var(--nl), var(--nr)) - 5px); right: calc(-1px * var(--nr) - 5px); }
+.odet { display: grid; gap: 16px; align-content: center; }
+.odet h3 { font: 700 40px/1.05 Outfit, sans-serif; letter-spacing: -.02em; color: #1d1d1f; }
+.odet .price { font: 700 56px/1 Outfit, sans-serif; letter-spacing: -.02em; color: #0e4420; }
+.odet .price small { margin-left: 12px; font: 500 20px/1 Outfit, sans-serif; letter-spacing: 0; color: #86868b; }
+.odet ul { list-style: none; margin-top: 8px; }
+.odet li { padding: 12px 0; color: #1d1d1f; }
+.odet li + li { border-top: 1px solid rgba(0, 0, 0, .08); }
+.odet .btn { justify-self: start; margin-top: 16px; }
+
+@media (max-width: 900px) {
+    .sgrid { grid-template-columns: 1fr; }
+    .offer { grid-template-columns: 1fr; gap: 32px; padding: 32px 24px; }
+    .odet h3 { font-size: 32px; }
+    .odet .price { font-size: 44px; }
+    /* reviews: the big spread across the top at its own shape, then two columns */
+    .vgrid { --c: calc((100cqw - 16px) / 2); grid-template-columns: 1fr 1fr; grid-template-rows: calc(100cqw * .625) repeat(2, minmax(var(--c), auto));
+        grid-template-areas: "big big" "q a" "b c"; margin-top: 32px; }
+    .vt.big img { object-position: 50% 50%; }
+    .vq { padding: 24px; }
+    .vq blockquote { font-size: clamp(20px, 3.4vw, 28px); }
+}
+
+/* Phones and small tablets */
+@media (max-width: 900px) {
+    .brand img { height: 18px; }
+    .brand span { font-size: 24px; }
+    nav .btn .long { display: none; }
+    nav .btn .short { display: inline; }
+    .opener { --run: 420px; --pg: clamp(140px, 44vw, 300px); --tilt: 18; }
+    /* phone: words near the top, the prints in a band under them, the book right below */
+    .hero { justify-content: flex-start; }
+    .opener .hero h1 { font-size: 10vw; }
+    .opener { --u: 16px; }
+    .chip { width: 1.04em; height: .66em; border-radius: 8px; box-shadow: 0 0 0 3px #fff, 0 8px 16px -8px rgba(0, 48, 12, .5); } /* keeps "Your [photo] memories" on one line */
+    .opener .hero { --peek: calc(var(--pg) * .5); padding: 24px 0 200px; }
+    /* no scroll animation here, so no runway: the finished book sits right under the field */
+    html:not(.anim) .opener .hero { min-height: 0; padding-bottom: 48px; }
+    /* instead of the still book, the reading book from the pricing card (boss 1 Dec: "this kind of opening and page
+       flipping animation here in hero section"): closed on its photo cover, it opens, then keeps turning pages */
+    html:not(.anim) .opener .bookstage { display: none; }
+    html:not(.anim) .opener .hflip { display: block; width: calc(var(--pg) * 2); margin: 0 auto; }
+    section { padding: 96px 0; }
+    .closing { padding-top: 64px; }
+    .closing-row { grid-template-columns: 1fr; gap: 32px; }
+    /* FAQ: stacked. The open card keeps 24px on every side, as on big screens, and its edge sits on the page's
+       content line (boss 1 Dec: the sides were "too off" at 16px against 24px top and bottom) */
+    .faq-row { grid-template-columns: 1fr; gap: 48px; }
+    summary { gap: 16px; }
+    /* footer: stacked, the blobs fill the panel's height */
+    .foot { margin-top: 64px; }
+    .foot-in { aspect-ratio: auto; padding: 48px 24px 32px; display: flex; flex-direction: column; align-items: flex-start; }
+    .foot-in > * { position: relative; left: auto; top: auto; }
+    .f-blobs { position: absolute; left: 50%; top: 0; width: auto; height: 100%; translate: -50% 0; }
+    .f-logo { width: 96px; }
+    .f-line { margin-top: 24px; font-size: min(11vw, 72px); }
+    .f-us { margin-top: 16px; font-size: 20px; }
+    .f-links { margin-top: 48px; width: min(100%, 360px); grid-template-columns: 1fr 1fr; gap: 24px; }
+    .f-links a { font-size: 18px; line-height: 40px; }
+    .f-social { margin-top: 32px; gap: 16px; }
+    .f-social img { width: 32px; }
+    .f-social a:first-child img { width: 24px; }
+    .f-ducks { margin-top: 48px; width: 100%; }
+}
+@media (max-width: 900px) and (max-height: 700px) { .opener { --pg: 34vw; } }
+@media (max-width: 600px) {
+    /* phone hero (boss 1 Dec: his sketch, version S4 "bigger words", then placed by him in the arrange tool at 390 x 844):
+       four big lines "Your [photo] / memories / deserve / a book" from 112 px down, the field and link at 93% (318 px,
+       centred) 44 px under them, then the flat book at 117% (page = 117% of the screen less 64 px), its left page on a
+       28 px rail, 52 px under the link, running off the right edge and on past the bottom of the first screen; the
+       green carries on under it. No size line under the book (the sketch has none). */
+    html:not(.anim) .opener { --pg: calc((100vw - 64px) * 1.17); --tilt: 0; }
+    html:not(.anim) .opener .hero { padding: 40px 0 0; }
+    html:not(.anim) .opener .hero h1 { font-size: 15vw; line-height: .9; letter-spacing: -.03em; }
+    html:not(.anim) .opener .hero h1 .ln:first-child > .w:last-child,
+    html:not(.anim) .opener .hero h1 .ln:last-child > .w:first-child { display: block; } /* "memories" and "deserve" each on their own line */
+    html:not(.anim) .opener .chip { width: 1.36em; height: .96em; border-radius: 10px; rotate: 3deg; vertical-align: -.12em; margin-left: .06em; }
+    html:not(.anim) .opener .hero .start { width: calc(100% - 24px); margin: 44px auto 0; gap: 0; }
+    html:not(.anim) .opener .hero .album .btn { height: 40px; } /* the input text stays 16 px so iPhones don't zoom in on it */
+    html:not(.anim) .opener .hero .linkbtn { font-size: 15px; }
+    html:not(.anim) .opener .colophon { display: none; }
+    /* closed, the cover sits on the left rail where the left page will open (--closed: the book's shift while shut) */
+    html:not(.anim) .opener .hflip { margin-left: 28px; --closed: -50%; }
+    /* the green fills at least the screen (boss 1 Dec: "full vh 100"); the book sits 52 px under the link, lower on a tall phone */
+    html:not(.anim) .opener { display: flex; flex-direction: column; min-height: 100vh; min-height: 100svh; }
+    html:not(.anim) .opener .bookrun { margin-top: auto; padding: 52px 0 24px; }
+    .vgrid { grid-template-rows: calc(100cqw * .625) auto var(--c) calc(100cqw * .625); grid-template-areas: "big big" "q q" "a b" "c c"; }
+}
+/* Paper (boss 1 Dec: "I can't feel the paper texture", then "too much" at 1.4x and "reduce lil more" at 0.8x, then he
+   picked D "Linen emboss" of four GPT papers): a fine linen-embossed sheet (GPT scan), made into a seamless 512 px tile
+   at the same strength as the drawing paper before it, multiplied onto each background's own colour. Every background except the hero green and the
+   footer; cards and photos stay clean (the shelf picture is multiplied onto the page on purpose, so it takes the paper too). */
+body, nav:not(.on-green), .steps, .pricing { background-image: url(img/paper-linen.jpg); background-size: 512px; background-blend-mode: multiply; }
+</style>
+</head>
+<body>
+<nav class="on-green">
+    <div class="wrap">
+        <a class="brand" href="#"><img src="img/ente-branding.svg" alt="ente"><span>photobook</span></a>
+        <a class="btn" href="#start"><span class="long">Make your book</span><span class="short">Start</span></a>
+    </div>
+</nav>
+
+<div class="opener">
+<div class="glow" aria-hidden="true"></div>
+<div class="mat" aria-hidden="true"></div>
+<header class="hero" id="start">
+    <div class="copy">
+        <h1>
+            <span class="ln"><span class="w">Your</span> <span class="chip"><img src="img/chip-laurens.jpg" alt=""></span> <span class="w">memories</span></span>
+            <span class="ln"><span class="w">deserve</span> <span class="w">a</span> <span class="w bookw">book<svg viewBox="0 0 160 20" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M4 14 C 40 6, 96 3, 156 9"/></svg></span></span>
+        </h1>
+        <div class="start">
+            <form class="album" onsubmit="return false"><input placeholder="Paste an Ente album link" aria-label="Ente album link"><button class="btn">Import</button></form>
+            <button class="linkbtn">or add photos from your device</button>
+        </div>
+    </div>
+</header>
+<div class="bookrun">
+    <div class="bookpin">
+        <div class="bookstage">
+            <div class="book">
+                <i class="bk-ao" aria-hidden="true"></i><i class="bk-edge l" aria-hidden="true"></i><i class="bk-edge r" aria-hidden="true"></i><i class="bk-foot" aria-hidden="true"></i>
+                <!-- Left page: the app's "2-side" layout. Right page: "1-moderate" with a bottom caption. -->
+                <div class="pg l">
+                    <div class="slot" style="--sx:.11905;--sy:.11905;--sw:.3787;--sh:.7619"></div>
+                    <div class="slot sel" style="--sx:.50226;--sy:.50226;--sw:.3787;--sh:.3787"></div>
+                    <div class="slot pre" style="--sx:.50226;--sy:.11905;--sw:.3787;--sh:.3787"><img src="img/delhi-trip.jpg" alt=""></div>
+                </div>
+                <div class="pg r">
+                    <div class="slot" style="--sx:.11905;--sy:.11905;--sw:.7619;--sh:.7619"></div>
+                    <div class="cap">Paris, day three</div>
+                </div>
+            </div>
+            <!-- Loose prints. --sx/--sy/--sw/--sh: the print's frame on its page (--pp:1 = right page).
+                 Desk spot as a share of the first screen: --x/--y on desktop, --qx/--qy on a phone. --dw / --dwm: width on the desk. -->
+            <figure class="print" data-order="1" style="--pp:0;--sx:.11905;--sy:.11905;--sw:.3787;--sh:.7619;--x:.1062;--y:.3769;--qx:.16;--qy:.86;--dw:clamp(96px,min(calc(9.9vw / var(--zf, 1)),calc(14.8svh / var(--zf, 1))),168px);--dwm:16vw;--r:-12.5"><img src="img/delhi-minar.jpg" alt=""></figure>
+            <figure class="print sel" data-order="0" style="--pp:0;--sx:.50226;--sy:.50226;--sw:.3787;--sh:.3787;--x:.7416;--y:.7103;--qx:.6;--qy:.88;--dw:clamp(92px,min(calc(9.5vw / var(--zf, 1)),calc(14.3svh / var(--zf, 1))),160px);--dwm:16vw;--r:-12"><img src="img/delhi-selfie.jpg" alt=""></figure>
+            <figure class="print" data-order="2" style="--pp:1;--sx:.11905;--sy:.11905;--sw:.7619;--sh:.7619;--x:.8874;--y:.2553;--qx:.84;--qy:.87;--dw:clamp(140px,min(calc(14.5vw / var(--zf, 1)),calc(21.7svh / var(--zf, 1))),248px);--dwm:26vw;--r:8"><img src="img/delhi-momos.jpg" alt=""></figure>
+        </div>
+        <div class="hflip flipbook" aria-hidden="true"><div class="spread"><div class="leaf l"><div class="ph" style="--x:11.905;--y:11.905;--w:37.870;--h:76.190"><img src="img/delhi-minar.jpg" alt=""></div><div class="ph" style="--x:50.226;--y:11.905;--w:37.870;--h:37.870"><img src="img/delhi-trip.jpg" alt=""></div><div class="ph" style="--x:50.226;--y:50.226;--w:37.870;--h:37.870"><img src="img/delhi-selfie.jpg" alt=""></div></div><div class="leaf r"><div class="ph" style="--x:11.905;--y:11.905;--w:76.190;--h:76.190"><img src="img/delhi-momos.jpg" alt=""></div><div class="lcap">Paris, day three</div></div></div></div>
+        <p class="colophon">21 × 21 cm · Hardcover layflat · Up to 100 pages</p>
+    </div>
+</div>
+</div>
+
+<!-- Testimonials -->
+<section class="voices" id="stories">
+    <div class="wrap vbox">
+        <h2>Books people made</h2>
+        <div class="vgrid">
+            <div class="vt big"><img src="img/reviews/r2.jpg" width="1600" height="1000" loading="lazy" alt="An open layflat book: a trekking group on a Himalayan summit at sunrise, holding up a DONE! Deoriatal Chandrashila sign"></div>
+            <figure class="vq"><blockquote>“Quote from a customer about their book goes here, in their own words.”</blockquote><figcaption><b>Customer name</b>Their book, layflat</figcaption></figure>
+            <div class="vt a"><img src="img/reviews/r1.jpg" width="1600" height="1000" loading="lazy" alt="Two photobooks stacked on a wooden table, the top one with a mountain range on its cover"></div>
+            <div class="vt b"><img src="img/reviews/r3.jpg" width="1600" height="1000" loading="lazy" alt="An open book: a man on a red tractor on the left page, the Taj Mahal from a rooftop and two people raising a glass on the right"></div>
+            <div class="vt c"><img src="img/reviews/r5.jpg" width="1600" height="1000" loading="lazy" alt="A hand holding a book open on a sunset over the sea and a drawn map of the trip"></div>
+        </div>
+    </div>
+</section>
+
+<!-- How it works: the album, the pages the app lays out, the finished spread. -->
+<section class="steps" id="how">
+    <div class="wrap">
+        <h2>How it works</h2>
+        <ol class="sgrid">
+            <li class="step s1"><div class="vis" aria-hidden="true">
+                <div class="field"><span class="typed">albums.ente.io/paris-trip</span><span class="go">Import</span></div>
+                <div class="tiles"><span class="tile" style="--i:0"><img src="img/s/lake.jpg" alt="" loading="lazy"></span><span class="tile" style="--i:1"><img src="img/s/cat-face.jpg" alt="" loading="lazy"></span><span class="tile" style="--i:2"><img src="img/s/coffee.jpg" alt="" loading="lazy"></span><span class="tile" style="--i:3"><img src="img/s/ducks.jpg" alt="" loading="lazy"></span><span class="tile" style="--i:4"><img src="img/s/pizza.jpg" alt="" loading="lazy"></span><span class="tile" style="--i:5"><img src="img/s/park.jpg" alt="" loading="lazy"></span></div>
+                <div class="cur"><svg viewBox="0 0 24 24"><path d="M3.6 3.6 20.6 9.7 13.9 13 9.8 20.2z" fill="#fff" stroke="#fff" stroke-width="5" stroke-linejoin="round"/><path class="ink" d="M3.6 3.6 20.6 9.7 13.9 13 9.8 20.2z" stroke-width="2.8" stroke-linejoin="round"/></svg><b>You</b></div>
+            </div><span class="n">1</span><h3>Bring your photos</h3><p>Paste a shared Ente album link, or add photos from your device.</p></li>
+            <li class="step s2"><div class="vis" aria-hidden="true">
+                <div class="book2"><div class="pg2 l"><div class="sl l1"><img src="img/s/path.jpg" alt="" loading="lazy"></div></div><div class="pg2 r"><div class="hole"></div><div class="sl r1"><img src="img/s/pond.jpg" alt="" loading="lazy"></div><div class="sl r2"><img src="img/s/ducks.jpg" alt="" loading="lazy"></div><div class="sl r3"><img src="img/s/cat-window.jpg" alt="" loading="lazy"></div><div class="sl r4"><img src="img/s/lake.jpg" alt="" loading="lazy"></div></div></div>
+                <div class="bar"><i class="ic one"><svg viewBox="0 0 24 18"><rect x="2" y="2" width="20" height="14" rx="1.2"/></svg></i><i class="ic two"><svg viewBox="0 0 24 18"><rect x="2" y="2" width="9.4" height="14" rx="1.2"/><rect x="12.6" y="2" width="9.4" height="14" rx="1.2"/></svg></i><i class="ic mix"><svg viewBox="0 0 24 18"><rect x="2" y="2" width="11" height="14" rx="1.2"/><rect x="14.2" y="2" width="7.8" height="6.4" rx="1.2"/><rect x="14.2" y="9.6" width="7.8" height="6.4" rx="1.2"/></svg></i><i class="ic grid"><svg viewBox="0 0 24 18"><rect x="2" y="2" width="9.4" height="6.4" rx="1.2"/><rect x="12.6" y="2" width="9.4" height="6.4" rx="1.2"/><rect x="2" y="9.6" width="9.4" height="6.4" rx="1.2"/><rect x="12.6" y="9.6" width="9.4" height="6.4" rx="1.2"/></svg></i></div>
+                <div class="drag"><img src="img/s/lake.jpg" alt=""></div><!-- not lazy: it waits outside the card, where lazy loading would never fetch it -->
+                <div class="cur"><svg viewBox="0 0 24 24"><path d="M3.6 3.6 20.6 9.7 13.9 13 9.8 20.2z" fill="#fff" stroke="#fff" stroke-width="5" stroke-linejoin="round"/><path class="ink" d="M3.6 3.6 20.6 9.7 13.9 13 9.8 20.2z" stroke-width="2.8" stroke-linejoin="round"/></svg><b>You</b></div>
+            </div><span class="n">2</span><h3>We lay out every page</h3><p>Photos go in order, each page gets a layout that fits them. Change anything you like.</p></li>
+            <li class="step s3"><div class="vis" aria-hidden="true"><div class="stage3"><div class="book3"><div class="pg3 l"></div><div class="pg3 r"></div><div class="leaf3"></div></div></div></div><span class="n">3</span><h3>Order your book</h3><p>Hardcover layflat, 21 × 21 cm, up to 100 pages.</p></li>
+        </ol>
+    </div>
+</section>
+
+<!-- Pricing -->
+<section class="pricing" id="pricing">
+    <div class="wrap">
+        <h2>What you get</h2>
+        <div class="offer">
+            <div class="vis flipbook"><div class="spread"><div class="leaf l"><div class="ph" style="--x:11.905;--y:11.905;--w:37.870;--h:76.190"><img src="img/delhi-minar.jpg" alt="" loading="lazy"></div><div class="ph" style="--x:50.226;--y:11.905;--w:37.870;--h:76.190"><img src="img/delhi-selfie.jpg" alt="" loading="lazy"></div></div><div class="leaf r"><div class="ph" style="--x:11.905;--y:11.905;--w:76.190;--h:76.190"><img src="img/delhi-momos.jpg" alt="" loading="lazy"></div><div class="lcap">Paris, day three</div></div></div></div>
+            <div class="odet">
+                <h3>Hardcover layflat</h3>
+                <p class="price">$99<small>per book</small></p>
+                <ul><li>21 × 21 cm</li><li>Up to 100 pages</li><li>Pages open completely flat</li></ul>
+                <a class="btn" href="#start">Make your book</a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="faq" id="faq">
+    <div class="wrap">
+        <div class="faq-row">
+            <div class="faq-intro">
+                <h2>Good to know</h2>
+                <p class="sub">Short answers before you start.</p>
+                <a class="btn" href="#start">Make your book</a>
+                <p class="faq-help">Still stuck? <a href="mailto:support@ente.io">support@ente.io</a></p>
+            </div>
+            <div class="list">
+                <details open><summary>How many photos do I need?</summary><p>A book holds up to 100 pages, and you can add or remove pages any time.</p></details>
+                <details><summary>How much does it cost?</summary><p>Designing your book is free. A printed book is $99.</p></details>
+                <details><summary>Can I come back and edit later?</summary><p>Yes, your book is saved in this browser, so you can pick up where you left off.</p></details>
+                <details><summary>Do I need an Ente account?</summary><p>No, paste a shared Ente album link or add photos from your device.</p></details>
+                <details><summary>What do I get at the end?</summary><p>A printed 21 × 21 cm hardcover layflat book.</p></details>
+            </div>
+        </div>
+    </div>
+</section>
+
+<footer class="closing">
+    <div class="wrap">
+        <div class="closing-row">
+            <div class="closing-copy">
+                <h2>Made to be picked up, again and again</h2>
+                <p class="sub">A 21 × 21 cm book for your shelf, or for someone you love.</p>
+                <a class="btn" href="#start">Make your book</a>
+            </div>
+            <div class="closing-art">
+                <img class="shelf" src="img/book/shelf.jpg" width="1400" height="927" loading="lazy" decoding="async" alt="Finished photobooks on a wall shelf: Paris '26 and Delhi '25 standing spine out, and one leaning beside them with its photo cover facing out">
+            </div>
+        </div>
+    </div>
+    <div class="foot">
+        <div class="foot-in">
+            <img class="f-blobs" src="img/footer/blobs.svg" width="1666" height="1070" alt="">
+            <a class="f-logo" href="https://ente.com/"><img src="img/footer/ente.svg" width="151" height="47" alt="ente"></a>
+            <p class="f-line">Build with love,<br>so much love.</p>
+            <p class="f-us">with 20 of us.</p>
+            <div class="f-links" role="navigation" aria-label="Footer"><ul><li><a href="https://ente.com/">Products</a></li><li><a href="https://ente.com/features/">Features</a></li><li><a href="https://ente.com/architecture/">Technology</a></li><li><a href="https://ente.com/compare/">Compare</a></li><li><a href="https://ente.com/articles/">Articles</a></li><li><a href="https://shop.ente.com/">Shops</a></li></ul><ul><li><a href="https://ente.com/help">FAQ</a></li><li><a href="https://ente.com/contact/">Contact</a></li><li><a href="https://ente.com/#pricing">Pricing</a></li><li><a href="https://ente.com/blog/">Blog</a></li></ul></div>
+            <div class="f-social"><a href="https://twitter.com/enteio" aria-label="Ente on X"><img src="img/footer/x.svg" width="29" height="29" alt=""></a><a href="https://github.com/ente" aria-label="Ente on GitHub"><img src="img/footer/github.svg" width="39" height="39" alt=""></a><a href="https://reddit.com/r/enteio" aria-label="Ente on Reddit"><img src="img/footer/reddit.svg" width="39" height="39" alt=""></a><a href="https://discord.gg/z2YVKkycX3" aria-label="Ente on Discord"><img src="img/footer/discord.svg" width="39" height="39" alt=""></a></div>
+            <img class="f-ducks" src="img/footer/ducks.svg" width="1026" height="461" loading="lazy" alt="">
+        </div>
+    </div>
+</footer>
+<div class="sky" aria-hidden="true"><canvas class="lvc"></canvas></div>
+
+<script>
+/* A page that bends as it turns (CSS: "A page that bends"). Each strip turns a little more than the one nearer the
+   spine on the way up, so the free edge leads, and a little less once past upright, so the edge trails and the
+   spine side lands first, like a real sheet. BEND is the whole page's curve at its deepest, kept small (boss:
+   "don't go deep, need a balance"). Which side of each strip is drawn, and its shade, follow its own angle; the
+   side is switched on the timeline at the moment the strip stands edge on, not left to backface-visibility, which
+   WebKit gets wrong mid-turn. All strips share one easing, so the keyframe offsets line up. */
+var NS = 6, BEND = 22;
+function paperLeaf(host, front, back) {
+    var h = '', end = '';
+    for (var k = 0; k < NS; k++) {
+        /* both sides start 1px before the hinge; the back side is mirrored about the middle of its face box, which runs 1px
+           past the strip on one side and 2px on the other, so its picture goes 2px in to land where the page under it is */
+        var lf = 'left:calc((100% - 3px) * ' + (-k) + ' + 1px)', lb = 'left:calc((100% - 3px) * ' + (-(NS - 1 - k)) + ' + 2px)',
+            cut = k ? 'calc(100% / 6 * ' + k + ' + .5px)' : '0px';
+        h += '<div class="sk"><div class="sf"><i class="pa" style="' + lf + ';clip-path:inset(0 0 0 ' + cut + ')"></i><div class="pp f" style="' + lf + '">' + front + '</div><i class="sh"></i></div>' +
+             '<div class="sb"><i class="pa" style="' + lb + ';clip-path:inset(0 ' + cut + ' 0 0)"></i><div class="pp b" style="' + lb + '">' + back + '</div><i class="sh"></i></div>';
+        end += '</div>';
+    }
+    host.innerHTML = h + end;
+    return [].slice.call(host.querySelectorAll('.sk'));
+}
+function bendTurn(strips, from, to, D, E, P) {
+    var K = 30, dir = to > from ? 1 : -1, last;
+    function at(p, k) { var d = dir * BEND * Math.sin(2 * Math.PI * p) / NS; return { th: from + (to - from) * p, d: d, phi: from + (to - from) * p + (k + 1) * d }; }
+    strips.forEach(function (s, k) {
+        var tf = [], sf = [], sb = [];
+        for (var i = 0; i <= K; i++) {
+            var p = i / K, a = at(p, k);
+            tf.push({ offset: p, transform: k ? 'rotateY(' + a.d.toFixed(3) + 'deg)' : P + 'rotateY(' + (a.th + a.d).toFixed(3) + 'deg) translateZ(' + (2 * Math.sin(Math.PI * p)).toFixed(2) + 'px)' });
+            sf.push({ offset: p, opacity: Math.min(1, Math.max(0, -a.phi / 90)) });
+            sb.push({ offset: p, opacity: Math.min(1, Math.max(0, (180 + a.phi) / 90)) });
+        }
+        /* the moment this strip stands edge on (-90 deg), found finely */
+        var c = .5; for (var j = 1; j <= 400; j++) { var q0 = at((j - 1) / 400, k).phi + 90, q1 = at(j / 400, k).phi + 90; if (q0 * q1 <= 0) { c = (j - 1 + q0 / (q0 - q1)) / 400; break; } }
+        var frontFirst = from > -90, show = [{ visibility: 'visible' }, { visibility: 'visible', offset: c }, { visibility: 'hidden', offset: c }, { visibility: 'hidden' }],
+            hide = [{ visibility: 'hidden' }, { visibility: 'hidden', offset: c }, { visibility: 'visible', offset: c }, { visibility: 'visible' }];
+        var o = { duration: D, easing: E, fill: 'forwards' }, f = s.children[0], b = s.children[1];
+        f.animate(frontFirst ? show : hide, o); b.animate(frontFirst ? hide : show, o);
+        f.lastElementChild.animate(sf, o); b.lastElementChild.animate(sb, o);
+        last = s.animate(tf, o);
+    });
+    return last.finished;
+}
+/* How it works: run the card loops only while the section is on screen, and turn the pages of the book
+   in card 3. Each spread is drawn from the app's layouts (25 mm margins, 1 mm gaps on a 210 mm page). */
+(function () {
+    var sec = document.querySelector('.steps');
+    if (!sec) return;
+    new IntersectionObserver(function (es) { sec.classList.toggle('play', es[0].isIntersecting); }, { threshold: .25 }).observe(sec);
+    var book = sec.querySelector('.book3');
+    if (!book) return;
+    var M = 11.905, G = .451, C = 76.19, H = (C - G) / 2;
+    var L = { full: [[0, 0, 100, 100]], one: [[M, M, C, C]], side: [[M, M, H, C], [M + H + G, M, H, C]], stack: [[M, M, C, H], [M, M + H + G, C, H]],
+              grid: [[M, M, H, H], [M + H + G, M, H, H], [M, M + H + G, H, H], [M + H + G, M + H + G, H, H]] };
+    var spreads = [
+        [['side', ['img/s/bench.jpg', 'img/s/bike.jpg']], ['one', ['img/s/cat-face.jpg']]],
+        [['one', ['img/s/lake.jpg']], ['stack', ['img/s/pancakes.jpg', 'img/s/park.jpg']]],
+        [['grid', ['img/s/ducks.jpg', 'img/s/pizza.jpg', 'img/s/cat-bed.jpg', 'img/s/books.jpg']], ['full', ['img/s/path.jpg']]]
+    ];
+    function page(def) {
+        return L[def[0]].map(function (r, k) {
+            return '<div class="p" style="left:' + r[0] + '%;top:' + r[1] + '%;width:' + r[2] + '%;height:' + r[3] + '%"><img src="' + def[1][k] + '" alt=""></div>'; /* full paths above: deploy.sh packs only the img/ paths written out in this file */
+        }).join('');
+    }
+    var pl = book.querySelector('.pg3.l'), pr = book.querySelector('.pg3.r'), leaf = book.querySelector('.leaf3');
+    var i = 0, n = spreads.length, busy = false, strips, live = false;
+    /* Chrome also draws a page that is being animated a little differently from a still one, so the strips and both
+       still pages are held, all the time, by a paused animation that does nothing: a still page is then drawn the
+       same way as a turning one, and nothing moves the moment a turn starts or lands. */
+    function hold(els) {
+        if (live) els.forEach(function (e) {
+            var t = e === strips[0] ? 'rotateY(0deg) translateZ(0px)' : 'rotateY(0deg)';
+            e.animate([{ transform: t }, { transform: t }], { duration: 1000, fill: 'forwards' }).pause();
+        });
+    }
+    function set() {
+        var a = spreads[i], b = spreads[(i + 1) % n];
+        pl.innerHTML = page(a[0]); pr.innerHTML = page(b[1]);
+        strips = paperLeaf(leaf, page(a[1]), page(b[0])); /* this right page on the front, the next left page on the back */
+        hold(strips);
+    }
+    set();
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches || !leaf.animate) return;
+    live = true; hold(strips.concat([pl, pr]));
+    var EASE = 'cubic-bezier(.65, 0, .35, 1)', D = 1200;
+    /* Chrome draws a turning strip from whole device pixels but a still page from fractional ones, so as a turn
+       began the strip by the spine jumped a pixel and the photo tore at its edge (boss 1 Dec: "layout shift").
+       Before every turn the book is put on whole device pixels, its width a multiple of its 12 half-page strips.
+       It is a nudge of at most 3px on top of the CSS size (--sw, --sx, --sy), redone whenever the card resizes. */
+    function snap() {
+        var s = book.style, d = window.devicePixelRatio || 1, px = function (v) { return v.toFixed(4) + 'px'; };
+        s.setProperty('--sw', '0px'); s.setProperty('--sx', '0px'); s.setProperty('--sy', '0px');
+        var r = book.getBoundingClientRect();
+        s.setProperty('--sw', px(Math.round(r.width * d / 12) * 12 / d - r.width));
+        r = book.getBoundingClientRect();
+        s.setProperty('--sx', px(Math.round((r.left + scrollX) * d) / d - scrollX - r.left));
+        s.setProperty('--sy', px(Math.round((r.top + scrollY) * d) / d - scrollY - r.top));
+    }
+    snap(); addEventListener('resize', snap);
+    /* and again whenever the card or the page resizes: photos loading further up move the book onto a fraction */
+    if (window.ResizeObserver) { var ro = new ResizeObserver(function () { snap(); }); ro.observe(book.parentNode); ro.observe(document.body); }
+    function flip() {
+        if (busy || !sec.classList.contains('play')) return;
+        busy = true; snap();
+        bendTurn(strips, 0, -180, D, EASE, '').then(function () { i = (i + 1) % n; set(); busy = false; });
+    }
+    setInterval(flip, 2800);
+})();
+/* Pricing: the book starts closed and opens, the first time it is all on screen (boss 30 Nov: "turning animation
+   from closed look"). While it is closed the left page is hidden and the book is moved half a page left so the
+   closed book sits centred; as the cover turns over, the book slides back, and the cover's inside lands exactly
+   on the left page. Then it keeps reading itself (boss 30 Nov: "more and more flippings we need"): two slow page
+   turns, a quick riffle forward, a pause, a fast riffle back to the first spread, and round again, through six
+   spreads that use every photo on the page. It only moves while it is on screen and the tab is in front. */
+function readingBook(vis, atLoad) {
+    var sp = vis && vis.querySelector('.spread');
+    if (!sp) return;
+    var L = sp.querySelector('.leaf.l'), R = sp.querySelector('.leaf.r');
+    /* the app's layouts, in % of a page: a full square, two portraits, a landscape, a grid of four */
+    var M = 11.905, C = 76.19, G = .451, H = (C - G) / 2;
+    /* photo paths are written out in full: deploy.sh packs only the img/ paths it can find in this file */
+    function ph(x, y, w, h, src) { return '<div class="ph" style="--x:' + x + ';--y:' + y + ';--w:' + w + ';--h:' + h + '"><img src="' + src + '" alt=""></div>'; }
+    function full(a) { return ph(M, M, C, C, a); }
+    function two(a, b) { return ph(M, M, H, C, a) + ph(M + H + G, M, H, C, b); }
+    function wide(a) { return ph(M, M + C / 6, C, C * 2 / 3, a); }
+    function four(a, b, c, d) { return ph(M, M, H, H, a) + ph(M + H + G, M, H, H, b) + ph(M, M + H + G, H, H, c) + ph(M + H + G, M + H + G, H, H, d); }
+    var S = [
+        { l: L.innerHTML, r: R.innerHTML },
+        { l: full('img/s/cat-face.jpg'), r: two('img/s/coffee.jpg', 'img/s/books.jpg') },
+        { l: wide('img/s/lake.jpg'), r: four('img/s/pizza.jpg', 'img/s/pond.jpg', 'img/s/park.jpg', 'img/s/pancakes.jpg') },
+        { l: two('img/s/bike.jpg', 'img/s/path.jpg'), r: full('img/s/ducks.jpg') },
+        { l: wide('img/s/bench.jpg'), r: two('img/s/cat-window.jpg', 'img/s/cat-bed.jpg') },
+        { l: wide('img/s/cat-stretch.jpg'), r: full('img/delhi-trip.jpg') }
+    ];
+    var N = S.length;
+    /* the page block: one fine line per leaf group, more on the side that holds more pages */
+    function lines(n, dir) { var s = []; for (var k = 1; k <= n; k++) s.push(dir * k + 'px ' + k + 'px 0 ' + (k % 2 ? '#f3f2ef' : '#dcd9d2')); return s.join(', '); }
+    function block(i) {
+        var nl = 3 + Math.round(i * 4 / (N - 1)), nr = 7 - Math.round(i * 4 / (N - 1));
+        sp.style.setProperty('--nl', nl); sp.style.setProperty('--nr', nr);
+        L.style.boxShadow = lines(nl, -1); R.style.boxShadow = lines(nr, 1);
+    }
+    function el(cls) { var e = document.createElement('i'); e.className = cls; sp.appendChild(e); return e; }
+    var bl = el('bd l'); el('bd r'); var castL = el('cast l'), castR = el('cast r');
+    block(0);
+    /* with reduced motion the book lies open on the first spread, boards and page block and all, and stays still */
+    if (!sp.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    /* closed: the cover over the right page, the left page and left board hidden, the book centred */
+    var turn = document.createElement('div');
+    turn.className = 'turn'; turn.setAttribute('aria-hidden', 'true');
+    turn.innerHTML = '<div class="face bb"></div><div class="face f cover"><img src="img/delhi-trip.jpg" alt=""><i class="shade"></i></div><div class="face b">' + L.innerHTML + '<i class="shade"></i></div>';
+    turn.querySelector('.face.b').style.boxShadow = L.style.boxShadow; /* the left page block rides in with it */
+    sp.appendChild(turn);
+    L.style.visibility = 'hidden'; bl.style.opacity = '0';
+    var X = getComputedStyle(vis).getPropertyValue('--closed').trim() || '-25%'; /* the shift that centres the closed book */
+    sp.style.transform = 'translateX(' + X + ')';
+
+    var E = 'cubic-bezier(.65, 0, .35, 1)', P = 'perspective(1800px) ', onScreen = false, wake = [];
+    function live() { return onScreen && !document.hidden; }
+    function rouse() { if (live()) { var w = wake; wake = []; w.forEach(function (f) { f(); }); } }
+    function until() { return live() ? Promise.resolve() : new Promise(function (r) { wake.push(r); }); }
+    function pause(ms) { return new Promise(function (r) { setTimeout(r, ms); }).then(until); }
+    /* fetch the other spreads' photos a little before the book arrives, so a turned page is never empty */
+    var pre = new IntersectionObserver(function (es) {
+        if (!es[0].isIntersecting) return;
+        pre.disconnect(); S.forEach(function (s) { (s.l + s.r).replace(/src="([^"]+)"/g, function (_, u) { var i = new Image(); i.src = u; if (i.decode) i.decode().catch(function () {}); }); });
+    }, { rootMargin: '600px 0px' });
+    pre.observe(vis);
+    new IntersectionObserver(function (es) { onScreen = es[0].isIntersecting && es[0].intersectionRatio >= .35; rouse(); }, { threshold: [0, .35, .7] }).observe(vis);
+    document.addEventListener('visibilitychange', rouse);
+    /* the first open waits for nearly all of the book to be on screen (watched on the column, which does not move);
+       the hero's book is on screen from the start and opens a moment after the page loads */
+    /* (the hero's also waits for its photos, at most 3 s, so a slow connection never opens on empty frames) */
+    var first = atLoad ? Promise.all([pause(700), Promise.race([pause(3000), Promise.all([].map.call(vis.querySelectorAll('img'), function (i) { return i.decode ? i.decode().catch(function () {}) : 0; }))])]) : new Promise(function (r) {
+        var io = new IntersectionObserver(function (es) { if (es[0].isIntersecting) { io.disconnect(); r(); } }, { threshold: .9 });
+        io.observe(vis);
+    });
+
+    /* which side of a turning page is seen is switched on the turn's own timeline, at the instant it stands edge on,
+       instead of trusting backface-visibility: WebKit drew the back of a page while it was still on the right */
+    function sides(t, D, frontFirst) {
+        var first = [{ visibility: 'visible' }, { visibility: 'visible', offset: .5 }, { visibility: 'hidden', offset: .5 }, { visibility: 'hidden' }],
+            then = [{ visibility: 'hidden' }, { visibility: 'hidden', offset: .5 }, { visibility: 'visible', offset: .5 }, { visibility: 'visible' }];
+        t.querySelectorAll('.face').forEach(function (f) {
+            var front = f.classList.contains('f');
+            f.animate(front === frontFirst ? first : then, { duration: D, easing: E, fill: 'both' });
+        });
+    }
+    turn.querySelectorAll('.face.b, .face.bb').forEach(function (f) { f.style.visibility = 'hidden'; }); /* closed: only the cover */
+
+    function open() {
+        var D = 1500;
+        sides(turn, D, true);
+        var a = turn.animate([{ transform: P + 'rotateY(0deg) translateZ(0)' }, { transform: P + 'rotateY(-90deg) translateZ(2px)', offset: .5 }, { transform: P + 'rotateY(-180deg) translateZ(0)' }], { duration: D, easing: E, fill: 'forwards' });
+        sp.animate([{ transform: 'translateX(' + X + ')' }, { transform: 'translateX(0)' }], { duration: D, easing: E, fill: 'forwards' });
+        turn.querySelector('.f .shade').animate([{ opacity: 0 }, { opacity: 1, offset: .5 }, { opacity: 1 }], { duration: D, easing: E, fill: 'forwards' });
+        turn.querySelector('.b .shade').animate([{ opacity: 1 }, { opacity: 1, offset: .5 }, { opacity: 0 }], { duration: D, easing: E, fill: 'forwards' });
+        return a.finished.then(function () {
+            L.style.visibility = ''; bl.style.opacity = '';
+            sp.getAnimations().forEach(function (x) { x.cancel(); });
+            sp.style.transform = ''; turn.remove();
+        });
+    }
+
+    /* one leaf. Forward: it lifts off the right (front = this right page, back = the next left page); the right
+       page under it is already the next one, and the left page becomes its back when it lands. Back: the mirror.
+       While several are in the air, the one nearer upright is drawn on top: on the way up the first one off the
+       stack, past upright the last one. */
+    function leaf(from, to, D, k) {
+        var fwd = to > from, t = document.createElement('div');
+        t.className = 'turn'; t.setAttribute('aria-hidden', 'true');
+        var strips = paperLeaf(t, fwd ? S[from].r : S[to].r, fwd ? S[to].l : S[from].l); /* a paper page that bends, not a rigid card */
+        t.style.zIndex = 50 - k; sp.appendChild(t);
+        /* decode the photos on the hidden side now, while it is still hidden, so it never shows up blank */
+        t.querySelectorAll('img').forEach(function (i) { if (i.decode) i.decode().catch(function () {}); });
+        if (fwd) R.innerHTML = S[to].r; else L.innerHTML = S[to].l;
+        var a = { finished: bendTurn(strips, fwd ? 0 : -180, fwd ? -180 : 0, D, E, P) }; /* each strip darkens as it tips up away from the light */
+        /* the shadow it throws: on the page it leaves while it lifts, on the page it lands on as it comes down */
+        var off = fwd ? castR : castL, on = fwd ? castL : castR;
+        off.animate([{ opacity: 0 }, { opacity: 1, offset: .18 }, { opacity: 0, offset: .5 }, { opacity: 0 }], { duration: D, easing: 'linear' });
+        on.animate([{ opacity: 0 }, { opacity: 0, offset: .5 }, { opacity: 1, offset: .86 }, { opacity: 0 }], { duration: D, easing: 'linear' });
+        setTimeout(function () { t.style.zIndex = 50 + k; }, D / 2);
+        return a.finished.then(function () {
+            if (fwd) L.innerHTML = S[to].l; else R.innerHTML = S[to].r;
+            block(to); /* the page block shifts by one leaf as each one lands */
+            t.remove();
+        });
+    }
+    /* turn from spread i to j, one leaf after another, `gap` ms apart */
+    function flip(i, j, D, gap) {
+        var step = j > i ? 1 : -1, n = Math.abs(j - i), done = [];
+        for (var k = 0; k < n; k++) (function (k) {
+            done.push(new Promise(function (r) { setTimeout(r, k * gap); }).then(function () { return leaf(i + k * step, i + (k + 1) * step, D, k); }));
+        })(k);
+        return Promise.all(done);
+    }
+
+    first.then(function () { return new Promise(function (r) { setTimeout(r, 300); }); }).then(open).then(async function () {
+        for (;;) {
+            await pause(1400); await flip(0, 1, 1100, 0);
+            await pause(1300); await flip(1, 2, 1100, 0);
+            await pause(1100); await flip(2, 5, 800, 170);
+            await pause(1900); await flip(5, 0, 720, 120);
+        }
+    });
+}
+readingBook(document.querySelector('.offer .vis'), false);
+(function () { var h = document.querySelector('.opener .hflip'); if (h && getComputedStyle(h).display !== 'none') readingBook(h, true); })();
+/* Hero. Each print's box is its frame in the book. At e = 0 it rests on the desk around the words (moved,
+   turned, resized, white border, shadow). At e = 1 it lies in the page, tilted with the book in the same
+   3D space. transform-origin is 0 0, so the book part is translate(O) rotateX(a) translate(-O), with O the
+   book's hinge (50% 100% of the stage) in the print's own coordinates, and the desk part is
+   translate(C + D) rotate(r) scale(s) translate(-C). Progress starts halfway through the book's rise and
+   ends before the pin lets go; the scroll value is smoothed so it glides. */
+(function () {
+    var box = document.querySelector('.opener');
+    if (!box) return;
+    var hero = box.querySelector('.hero'), run = box.querySelector('.bookrun'), pin = box.querySelector('.bookpin'), stage = box.querySelector('.bookstage');
+    var anim = document.documentElement.classList.contains('anim');
+    var prints = [].slice.call(stage.querySelectorAll('.print'));
+    var data = [], target = 0, p = 0, raf = 0, tilt = 26, from = 0, span = 1, DRIFT = .5;
+
+    function num(c, name) { return parseFloat(c.getPropertyValue(name)); }
+    var probe = document.createElement('i');
+    probe.style.cssText = 'position:absolute;visibility:hidden;height:0;left:0;top:0';
+    hero.appendChild(probe);
+    function px(v) { probe.style.width = v; return probe.offsetWidth; } /* resolves clamp() and vw */
+    function zr(el) { var r = el.getBoundingClientRect(), z = window.ZF || 1; return { top: r.top / z, left: r.left / z, width: r.width / z, height: r.height / z }; }
+    function measure() {
+        tilt = num(getComputedStyle(box), '--tilt'); if (isNaN(tilt)) tilt = 26;
+        var z = window.ZF || 1; /* the page is zoomed on big screens: screen readings / z = page px, which the transforms use */
+        var hr = zr(hero), rr = zr(run), sr = zr(stage);
+        var heroTop = hr.top + scrollY / z, runTop = rr.top + scrollY / z; /* the stage rests at the top of the run until it pins */
+        var stick = runTop - (parseFloat(getComputedStyle(pin).top) || 0); /* scroll position where the book pins */
+        from = stick * .2;
+        span = Math.max(1, stick + (run.offsetHeight - pin.offsetHeight) * .85 - from);
+        var phone = matchMedia('(max-width: 900px)').matches;
+        var sw = stage.offsetWidth, sh = stage.offsetHeight;
+        data = prints.map(function (el) {
+            var c = getComputedStyle(el);
+            var w = el.offsetWidth, h = el.offsetHeight, l = el.offsetLeft, t = el.offsetTop;
+            var x = num(c, phone ? '--qx' : '--x'), y = num(c, phone ? '--qy' : '--y');
+            var dw = px(c.getPropertyValue(phone ? '--dwm' : '--dw')) || w;
+            if (!el.querySelector('.stk')) { /* wrap the photo in the sticker (measure runs again on resize) */
+                var stk = document.createElement('i'); stk.className = 'stk'; el.insertBefore(stk, el.firstChild); stk.appendChild(el.querySelector('img'));
+                stk.insertAdjacentHTML('beforeend', '<i class="gl" aria-hidden="true"><i></i></i>');
+            }
+            return { ky: el.classList.contains('sel') ? 3.2 : 1, l: l, sw: sw, sh: sh, minY: 12 + Math.hypot(w, h) * dw / w / 2,
+                     el: el, gl: el.querySelector('.gl i'), stk: el.querySelector('.stk'), w: w, h: h, ox: sw / 2 - l, oy: sh - t, s: dw / w, r: num(c, '--r') || 0, order: +el.dataset.order,
+                     dx: hr.left + x * hr.width - (sr.left + l + w / 2), deskY: heroTop + y * hr.height, t: t };
+        });
+    }
+    function ease(k) { return k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; }
+    function clamp(v) { return Math.min(1, Math.max(0, v)); }
+    /* the merch sticker. e is how far it has travelled (desk to frame), h how high it is (0 on the desk and in
+       the book, 1 up in the air). */
+    function rise(e) { var k = clamp(e / .18); return 1 - (1 - k) * (1 - k); } /* lifted off the desk in the first stretch */
+    function placeStick(d, e, h, now) {
+        var t = d.hit ? (now - d.hit) / 1000 : 9, a = tilt * e, z = h * 70;
+        var dr = Math.sin(now / 1080 + d.order * 2) * h, db = Math.sin(now / 1350 + d.order) * h; /* drifting on the air */
+        var r = d.r * (.88 * (1 - e) + .12 * Math.min(1, h + (1 - e))) + dr * 2; /* the last of the turn unwinds in the drop */
+        var sc = (d.s + (1 - d.s) * e) * (1 + .16 * h), cx = d.w / 2, cy = d.h / 2 * (1 - e); /* it grows about its middle on the desk (where its spot is set) and about its top edge over its frame, so up in the air it never reaches over the photo above */
+        var mx = d.dx * (1 - e), my = d.dy * Math.pow(1 - e, d.ky) + db * 5;
+        var tl = d.order % 2 ? 1 : -1;
+        d.el.style.transform =
+            'translate3d(' + d.ox.toFixed(1) + 'px,' + d.oy.toFixed(1) + 'px,0) rotateX(' + a.toFixed(2) + 'deg) translate3d(' + (-d.ox).toFixed(1) + 'px,' + (-d.oy).toFixed(1) + 'px,' + z.toFixed(1) + 'px) ' +
+            'translate(' + (cx + mx).toFixed(1) + 'px,' + (cy + my).toFixed(1) + 'px) rotate(' + r.toFixed(2) + 'deg) scale(' + sc.toFixed(4) + ') ' +
+            'rotateX(' + (h * 16).toFixed(2) + 'deg) rotateY(' + (h * tl * 10).toFixed(2) + 'deg) translate(' + (-cx).toFixed(1) + 'px,' + (-cy).toFixed(1) + 'px)'; /* curled a little while up */
+        d.el.style.willChange = e >= 1 && h <= 0 ? 'auto' : 'transform';
+        /* the white sticker edge stays through the landing and the sweep of light, then melts away and it is print */
+        var kb = e < 1 || h > 0 ? 1 : d.hit ? 1 - clamp((t - .7) / .35) : 0; kb = kb * kb * (3 - 2 * kb);
+        d.el.style.setProperty('--b', (6 / sc * kb).toFixed(2) + 'px');
+        d.el.style.setProperty('--ir', (3 / sc * kb).toFixed(2) + 'px');
+        d.el.style.borderRadius = (9 / sc * kb).toFixed(2) + 'px';
+        if (d.stk) d.stk.style.background = kb > 0 ? '' : 'transparent'; /* once it is print, no white backing left to show at the photo's edge */
+        /* two shadows, as on the merch page: soft and far below while it is up, tight once it is down */
+        var contact = clamp(h / .2), soft = contact * (.3 + .35 * (1 - h)) * .62, hard = (1 - contact) * .55 * .62 * kb;
+        var px = d.l + cx + mx, py = d.t + cy + my, ins = Math.min(px, d.sw - px, py, d.sh - py);
+        var m = clamp((ins + 40) / 60), col = Math.round(10 + 30 * m) + ',' + Math.round(20 + 10 * m) + ',' + Math.round(14 + 6 * m);
+        var sh = [];
+        if (soft > .004) sh.push((28 * h / sc).toFixed(1) + 'px ' + (50 * h / sc).toFixed(1) + 'px ' + ((14 + 14 * h) / sc).toFixed(1) + 'px ' + (-4 / sc).toFixed(1) + 'px rgba(' + col + ',' + soft.toFixed(3) + ')');
+        if (hard > .004) sh.push((1 / sc).toFixed(1) + 'px ' + (2 / sc).toFixed(1) + 'px ' + (2 / sc).toFixed(1) + 'px rgba(' + col + ',' + hard.toFixed(3) + ')');
+        d.el.style.boxShadow = sh.length ? sh.join(', ') : 'none';
+        d.el.style.zIndex = h > 0 || (e > 0 && e < 1) ? 5 : '';
+        glint(d, e, h, t, now);
+    }
+    /* the window's reflection on the glossy sticker. u runs 0 (off the left edge) to 1 (off the right edge); the
+       streak leans 24deg, so it is sized and moved from the sticker's own width and height. */
+    function glint(d, e, h, t, now) {
+        var g = d.gl; if (!g) return;
+        var u = 1, a = 0;
+        if (h > 0) { /* rides the tilt: up in the air it sits near the top left corner and glimmers as the
+                                    sticker drifts; as the sticker comes down flat it slides across and off */
+            var tu = .22 + .07 * Math.sin(now / 900 + d.order * 2.1) * h + .78 * (1 - h) * (1 - h * .35);
+            u = tu; a = .9 * clamp(h / .12);
+        }
+        if (d.hit && e >= 1 && h <= 0 && t < .62) { /* pressed down: one crisp glint from the top left */
+            var k = clamp((t - .06) / .44); k = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+            u = k; a = Math.sin(Math.PI * clamp((t - .06) / .44)) * .75 + .05;
+        }
+        if (a < .01 || u <= 0 || u >= 1) { if (g.style.opacity !== '0') g.style.opacity = '0'; return; }
+        var w = d.w, H = d.h, bw = .5 * w, tall = (H + w) * 1.3, reach = bw / 2 + H * .5 * .45 + w * .5;
+        g.style.width = bw.toFixed(1) + 'px'; g.style.height = tall.toFixed(1) + 'px';
+        g.style.marginLeft = (-bw / 2).toFixed(1) + 'px'; g.style.marginTop = (-tall / 2).toFixed(1) + 'px';
+        g.style.transform = 'translateX(' + ((u * 2 - 1) * reach).toFixed(1) + 'px) rotate(24deg)';
+        g.style.opacity = (a * .32).toFixed(3); /* a third of full (boss 30 Nov: "reduce the opacity of shimmer", then "lil more") */
+    }
+    var armed = false;
+    function stickTick(d, es, now, dt) {
+        d.moving = false;
+        if (!armed || d.e === undefined) { d.want = es >= .75; d.e = d.want ? 1 : es; d.v = 0; d.lf = d.want ? 0 : rise(d.e); d.f0 = -1e9; }
+        else if (es >= .75 && !d.want) { /* three quarters in, it finishes by itself: over its frame, then down */
+            d.want = true; d.f0 = now; d.e0 = d.e; d.lf0 = d.lf; d.T = .5 + .4 * (1 - d.e);
+        } else if (es < .6 && d.want) d.want = false;
+        if (d.want) {
+            var q = clamp((now - d.f0) / 1000 / d.T), tq = clamp(q / .75);
+            d.e = d.e0 + (1 - d.e0) * (1 - Math.pow(1 - tq, 3)); /* arrives over its frame */
+            d.lf = d.lf0 * (1 - q * q * q);                        /* stays up, then falls fast */
+            d.v = 0;
+            if (q < 1) d.moving = true; else { d.e = 1; d.lf = 0; }
+        } else { /* follows the scroll; scrolled back, it lifts off the page again (a peel) */
+            var w = Math.abs(es - d.e) > .06 ? 14 : 30, s = dt / 1000, n = Math.max(1, Math.ceil(s / .008)), hh = s / n;
+            for (var i = 0; i < n; i++) { d.v += (w * w * (es - d.e) - 2 * w * d.v) * hh; d.e += d.v * hh; }
+            if (d.e > 1) { d.e = 1; d.v = 0; }
+            if (Math.abs(es - d.e) < .001 && Math.abs(d.v) < .01) { d.e = es; d.v = 0; } else d.moving = true;
+            var gh = rise(d.e); d.lf += (gh - d.lf) * (1 - Math.exp(-dt / 80));
+            if (Math.abs(gh - d.lf) < .002) d.lf = gh; else d.moving = true;
+        }
+        if (d.e >= 1 && d.lf <= 0 && !d.in) {
+            d.in = true; d.hit = armed ? now : 0;
+        } else if ((d.e < .97 || d.lf > .05) && d.in) { d.in = false; d.hit = 0; }
+        if (d.hit && now - d.hit < 1150) d.moving = true;  /* the edge melting */
+        if (d.lf > .001 && d.e > 0) d.moving = true;          /* drifting on the air */
+        placeStick(d, d.e, d.lf, now);
+    }
+    function tick() {
+        raf = 0;
+        var now = performance.now(), dt = Math.min(64, now - (tick.last || now)); tick.last = now;
+        p += (target - p) * (1 - Math.pow(.88, dt / 16.667)); /* the same glide on a 60 Hz and a 120 Hz screen */
+        if (Math.abs(target - p) < .0005) p = target;
+        var z = window.ZF || 1, stageY = stage.getBoundingClientRect().top / z, sy = scrollY / z, all = true, moving = false;
+        data.forEach(function (d) {
+            /* the desk drifts up at half the scroll speed, but a waiting photo never leaves the top of the screen */
+            d.dy = Math.max(d.minY, d.deskY - DRIFT * sy) - (stageY + d.t + d.h / 2);
+            var es = anim ? ease(Math.min(1, Math.max(0, (p - d.order * .14) / .5))) : 1;
+            stickTick(d, es, now, dt); if (d.moving) moving = true; all = all && !!d.in;
+        });
+        stage.classList.toggle('full', all);
+        armed = true;
+        if (p !== target || moving) raf = requestAnimationFrame(tick); else tick.last = 0;
+    }
+    function onScroll() {
+        target = Math.min(1, Math.max(0, (scrollY / (window.ZF || 1) - from) / span));
+        if (!raf) raf = requestAnimationFrame(tick);
+    }
+    var started = false;
+    function start() {
+        if (started) return; started = true;
+        measure(); onScroll(); p = target; tick();
+        if (anim) requestAnimationFrame(function () { box.classList.add('go'); });
+    }
+    (document.fonts ? document.fonts.ready : Promise.resolve()).then(start);
+    setTimeout(start, 1500);
+    addEventListener('resize', function () { measure(); onScroll(); p = target; tick(); }); /* progress from the new position, not the old one */
+    if (anim) addEventListener('scroll', onScroll, { passive: true });
+})();
+</script>
+<script>
+/* The nav is clear over the green opener and gets its paper back on the cream sections below.
+   Over the green it steps away on the way down and returns on the way up. */
+(function () { var n = document.querySelector('nav'), o = document.querySelector('.opener'), last = scrollY / (window.ZF || 1);
+    function f() {
+        var z = window.ZF || 1, y = scrollY / z, green = !!o && o.getBoundingClientRect().bottom / z > n.offsetHeight;
+        n.classList.toggle('on-green', green);
+        var hw = document.getElementById('how'), hr = hw && hw.getBoundingClientRect();
+        n.classList.toggle('on-white', !!hr && hr.top / z <= n.offsetHeight && hr.bottom / z > n.offsetHeight);
+        if (Math.abs(y - last) > 4) { n.classList.toggle('away', green && y > last && y > n.offsetHeight); last = y; }
+    } f(); addEventListener('scroll', f, { passive: true }); })();
+</script>
+<script>
+/* Live window-and-leaf shadow over the page. Everything is generated from a fixed seed: two leafy branches
+   reach in along the top, one from each corner, at different distances from the wall, and two window bars cross the mat.
+   Each frame the wind (a few slow sines with gusts) bends every branch segment a little, twigs a little more,
+   and each leaf flutters on its own stem and now and then turns edge-on, so light flickers through. Far
+   layers are blurred more than near ones (a wider penumbra). It draws at about a third of screen resolution,
+   only until the footer reaches the top of the screen and while the tab is visible; reduced motion keeps one still frame. */
+(function () {
+    var cv = document.querySelector('.sky .lvc'), sky = document.querySelector('.sky'), foot = document.querySelector('.closing'), green = document.querySelector('.opener');
+    if (!cv || !cv.getContext) return;
+    var ctx = cv.getContext('2d'), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var seed = 7;
+    function rnd() { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
+    function rr(a, b) { return a + (b - a) * rnd(); }
+    /* a branch is a chain of segments; each segment may carry leaves and side twigs */
+    function grow(len, n, droop, leafL) {
+        var segs = [], side = rnd() < .5 ? -1 : 1;
+        for (var i = 0; i < n; i++) {
+            var seg = { len: len / n, a: i ? droop * rr(.6, 1.3) : 0, sw: rr(.006, .012), ph: rnd() * 6, leaves: [], twigs: [] };
+            var k = 2 + Math.floor(rnd() * 3);
+            for (var j = 0; j < k; j++) seg.leaves.push(leaf(rr(.1, .95), (j % 2 ? 1 : -1), leafL));
+            var nt = i ? 2 : 1;
+            for (var q = 0; q < nt; q++) {
+                side = -side;
+                var tw = { at: rr(.15, .9), a: side * rr(.45, 1.05), len: len * rr(.16, .26), sw: rr(.03, .06), ph: rnd() * 6, leaves: [] };
+                var m = 5 + Math.floor(rnd() * 5);
+                for (j = 0; j < m; j++) tw.leaves.push(leaf(j === m - 1 ? 1 : rr(.12, .96), j === m - 1 ? 0 : (j % 2 ? 1 : -1), leafL * rr(.8, 1.15)));
+                seg.twigs.push(tw);
+            }
+            segs.push(seg);
+        }
+        return segs;
+    }
+    function leaf(at, side, L) {
+        return { at: at, a: side ? side * rr(.45, 1.0) : rr(-.15, .15), L: L * rr(.75, 1.2), w: rr(.5, .62), fa: rr(.12, .26), fw: rr(2.2, 5.2), ph: rnd() * 6.28, tw: rr(1.1, 2.6), tp: rnd() * 6.28 };
+    }
+    /* x, y: anchor as a share of the box; a: heading (0 = right, down is positive); z: 0 near the wall .. 1 far */
+    var B = [
+        /* the soft canopy along the top that the boss kept (30 Nov: "keep the old one"): a near branch runs in from
+           the top left corner along the top edge, a soft far sprig hangs in from the top right */
+        { x: -.04, y: -.02, a: .2, len: .5, n: 5, droop: .06, L: .062, z: .2 },
+        { x: 1.04, y: -.05, a: 2.55, len: .3, n: 4, droop: -.06, L: .068, z: .85 }
+    ].map(function (b) { b.segs = grow(b.len, b.n, b.droop, b.L); return b; });
+    var PK = 1.4, PX = -.265, PY = -.009; /* plant scale and shift, as shares of the composition window */
+    var layers = [0, 1].map(function () { var c = document.createElement('canvas'); return { c: c, x: c.getContext('2d') }; });
+    var bars = document.createElement('canvas'), W = 0, H = 0, S = .34, U = 1, F = 1, FH = 1, t0 = performance.now(), raf = 0, onScreen = true;
+    var CW = 1728, CH = 1117; /* a 16-inch laptop: past it the shadow grows only gently (boss 1 Dec: too big on bigger screens) */
+    function size() {
+        var r = cv.getBoundingClientRect();
+        S = innerWidth < 700 ? .5 : .34;
+        W = Math.max(2, Math.round(r.width * S)); H = Math.max(2, Math.round(r.height * S));
+        /* F x FH: the box the composition is laid out in. Up to laptop size it is the screen; past that it grows
+           only with the fourth root of the extra, so a leaf on a 1920 or 2560 monitor stays about laptop size. The
+           box is then centred on the screen like the content, so the canopy still reaches over the headline; the
+           shift is capped so the stems never show their base (left .19 of the box, right sprig .15) */
+        var cw = CW * S * (window.ZF || 1), ch = CH * S * (window.ZF || 1); /* on a zoomed monitor the page is the laptop, so is the shadow */
+        F = W <= cw ? W : Math.round(cw * Math.pow(W / cw, .25)); FH = H <= ch ? H : Math.round(ch * Math.pow(H / ch, .25));
+        var shL = Math.min((W - F) / 2, .19 * F), shR = Math.min((W - F) / 2, .15 * F);
+        /* leaf scale: by the long side, capped on a tall phone. On a phone held upright (boss 1 Dec: "bring below more")
+           the canopy hangs lower, and the window bars are left out there ("remove for mobile, only the leaves") */
+        var tall = FH > F * 1.3; U = Math.min(Math.max(F, FH), F * 1.6);
+        B.forEach(function (b) { var x = (PX + PK * b.x) * F; b.ax = b.x > .5 ? W - (F - x) - shR : x + shL; b.ay = (PY + PK * b.y) * FH; if (tall) b.ay += FH * .12; });
+        [cv, bars].concat(layers.map(function (l) { return l.c; })).forEach(function (c) { c.width = W; c.height = H; });
+        var b = bars.getContext('2d');
+        b.clearRect(0, 0, W, H); b.filter = 'blur(' + (FH * .012).toFixed(1) + 'px)'; b.strokeStyle = '#000'; b.lineCap = 'butt';
+        b.lineWidth = FH * .034; b.globalAlpha = .78;
+        /* the two window bars: their far ends held off the bottom right corner, their starts moved in with the
+           leaves so the light still falls across the book on a wide screen */
+        if (!tall) [[.38, .66, 1.08, .96], [.52, .88, 1.08, 1.12]].forEach(function (l) { b.beginPath(); b.moveTo(W - (1 - l[0]) * F - shR, H - (1 - l[1]) * FH); b.lineTo(W - (1 - l[2]) * F, H - (1 - l[3]) * FH); b.stroke(); });
+        b.filter = 'none';
+    }
+    function wind(t, x) { return .55 * Math.sin(t * .61 + x * 2.1) + .3 * Math.sin(t * 1.37 + 1.7 + x * 1.3) + .15 * Math.sin(t * 2.9 + x * 4); }
+    function gust(t) { return .55 + .45 * Math.sin(t * .23) * Math.sin(t * .37 + 1); }
+    function drawLeaf(c, f, t, g, wv) {
+        var L = f.L * U, flut = f.fa * Math.sin(t * f.fw + f.ph) * (.35 + .9 * g * Math.min(1, Math.abs(wv) + .3));
+        var turn = Math.pow(Math.max(0, Math.sin(t * f.tw + f.tp)), 6) * .6 * g; /* the leaf turns edge-on */
+        c.save(); c.rotate(f.a + flut); c.scale(1, 1 - turn);
+        var w = L * f.w * .5;
+        c.beginPath(); c.moveTo(0, 0); c.lineTo(L * .1, 0);
+        c.bezierCurveTo(L * .26, -w * 1.05, L * .72, -w * .95, L, 0); c.bezierCurveTo(L * .72, w * .95, L * .26, w * 1.05, L * .1, 0); c.fill();
+        c.restore();
+    }
+    function drawBranch(c, b, t, g) {
+        c.save(); c.translate(b.ax, b.ay); c.scale(PK, PK); c.rotate(b.a);
+        c.lineCap = 'round';
+        b.segs.forEach(function (sg, i) {
+            var wv = wind(t + sg.ph * .1, b.x + i * .3), l = sg.len * U;
+            c.rotate(sg.a + sg.sw * wv * (.6 + .8 * g));
+            c.lineWidth = Math.max(1, U * .0042 * (1 - i / b.segs.length * .6));
+            c.beginPath(); c.moveTo(0, 0); c.lineTo(l, 0); c.stroke();
+            sg.twigs.forEach(function (tw) {
+                c.save(); c.translate(tw.at * l, 0); c.rotate(tw.a + tw.sw * wind(t * 1.5 + tw.ph, b.x + i) * (.5 + g));
+                var tl = tw.len * U; c.lineWidth = Math.max(.7, U * .0018); c.beginPath(); c.moveTo(0, 0); c.lineTo(tl, 0); c.stroke();
+                tw.leaves.forEach(function (f) { c.save(); c.translate(f.at * tl, 0); drawLeaf(c, f, t, g, wv); c.restore(); });
+                c.restore();
+            });
+            sg.leaves.forEach(function (f) { c.save(); c.translate(f.at * l, 0); drawLeaf(c, f, t, g, wv); c.restore(); });
+            c.translate(l, 0);
+        });
+        c.restore();
+    }
+    function frame(now) {
+        raf = 0;
+        var t = still ? 0 : (now - t0) / 1000, g = gust(t);
+        layers.forEach(function (l) { l.x.setTransform(1, 0, 0, 1, 0, 0); l.x.clearRect(0, 0, W, H); l.x.fillStyle = l.x.strokeStyle = '#000'; });
+        B.forEach(function (b) { drawBranch(layers[b.z < .4 ? 0 : 1].x, b, t, g); });
+        ctx.clearRect(0, 0, W, H);
+        ctx.filter = 'none'; ctx.globalAlpha = 1; ctx.drawImage(bars, 0, 0);
+        [[.003, 1], [.0105, .7]].forEach(function (p, i) {
+            ctx.filter = 'blur(' + (U * p[0]).toFixed(2) + 'px)'; ctx.globalAlpha = p[1]; ctx.drawImage(layers[i].c, 0, 0);
+        });
+        ctx.filter = 'none'; ctx.globalAlpha = 1;
+        if (!still && onScreen && !document.hidden) raf = requestAnimationFrame(frame);
+    }
+    function kick() { if (!raf) raf = requestAnimationFrame(frame); }
+    size(); kick();
+    var rt = 0;
+    addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { size(); kick(); }, 120); });
+    /* the light stops where the footer starts: cut the layer off at the footer's top edge */
+    function clip() {
+        var z = window.ZF || 1, f = foot ? foot.getBoundingClientRect().top : innerHeight;
+        onScreen = f > 0;
+        sky.style.clipPath = f >= innerHeight ? '' : 'inset(0 0 ' + Math.ceil((innerHeight - Math.max(0, f)) / z) + 'px 0)';
+        /* full strength on the green; past the green it drops to 65% so it reads as light on the
+           paper, not a smudge (boss 30 Nov: "after hero section reduce the shadow lil more so it won't be harsh") */
+        var g = green ? Math.round(green.getBoundingClientRect().bottom) : innerHeight;
+        sky.style.webkitMaskImage = sky.style.maskImage = g >= innerHeight ? '' : 'linear-gradient(#000 ' + Math.round(g / z) + 'px, rgba(0, 0, 0, .65) ' + (Math.round(g / z) + 96) + 'px)'; /* 65% past the green (boss 30 Nov: a third too faint, 70% a bit much; 1 Dec: 55% "increase lil bit") */
+        if (onScreen) kick();
+    }
+    clip(); addEventListener('scroll', clip, { passive: true }); addEventListener('resize', clip);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) kick(); });
+})();
+</script>
+</body>
+</html>
