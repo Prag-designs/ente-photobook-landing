@@ -26,10 +26,11 @@ Notes for Claude (or anyone) working on this page. `README.md` covers what the p
 
 - When a print lands, the hero script fires a `print-landed` event on `window` (`detail.el`, `detail.order`, `detail.last`). The "weight and air" script listens for it: the book stage gets a 1 to 2 px press (WAAPI on `translate`), and a canvas lying in the book's own tilted plane (`.w4-floor`, inserted before `.bookstage` so it paints under the book) draws a contact-shadow puff and a ring of light with a green shade behind it. The last print gets one bigger ring. The canvas is removed when the last ring ends.
 - Desktop only: it does nothing without the `anim` class, so phones and reduced motion never see it.
+- `--hold` (420 px) on `.opener` keeps the finished book pinned after the flights, so the last ring plays with the book in full view. It is not part of the flight mapping: the hero script takes it out of `span`. A print that lands while the book is already scrolling off gets no ring.
 
 ## How it works cards
 
-- The text block is a grid on `.step`: a 32 px right-aligned numeral column, then title and text. The `.vis` sits in the last row with `align-self: end`, so the three animations line up whatever the text length.
+- The text is one `<p class="lead">` per card, Apple style: the step's name in a `<strong>` (ink), the rest of the sentence in grey, all semibold. `.step` is a two-row grid; the `.vis` sits in the last row with `align-self: end`, so the three animations line up whatever the text length.
 
 **Card 1** (`.s1`): the album link types itself, Import is pressed, photo tiles pop in. CSS keyframes.
 
