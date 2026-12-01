@@ -17,7 +17,7 @@ Then open http://localhost:8793. Use a server rather than opening the file direc
 | Section | Where in `index.html` | Notes |
 | --- | --- | --- |
 | Nav | `<nav class="on-green">` | Logo + "Make your book" |
-| Hero | `.opener`, `#start` | Headline, album link field, and the book. On screens wider than 900 px, loose prints fly into the book as you scroll, and each landing presses the book down a pixel and sends a soft ring of light out across the green. The finished book then stays pinned a little longer so the last ring plays in full view. On 900 px and under it is a still flat book (a page flipbook, `.hflip`). |
+| Hero | `.opener`, `#start` | Headline, album link field, and the book. On screens wider than 900 px, loose prints fly into the book as you scroll. On 900 px and under it is a still flat book (a page flipbook, `.hflip`). |
 | Books people made | `.voices`, `#stories` | Three columns: a tall photo, the quote card above a photo, and a tall photo with a quote printed on it |
 | How it works | `.steps`, `#how` | Three grey cards, Apple style: one lead-in line on top (the step's name in ink, the rest in grey), a looping demo below: 1 paste a link, 2 the app lays out pages (four layouts in an 18 s loop), 3 the finished book turning its pages |
 | What you get | `.pricing`, `#pricing` | Hardcover layflat, the price, a flipbook |

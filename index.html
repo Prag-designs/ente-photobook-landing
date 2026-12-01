@@ -75,9 +75,9 @@ nav .btn .short { display: none; }
    of the book peeking in at the bottom. Scrolling brings the book up and pins it in the middle
    of the screen. Each print flies along an arc into the empty frame waiting for it, tilts into
    the page, loses its white border and stays there as the page photo. Then the page moves on. */
-.opener { --run: 640px; --hold: 420px; --pinh: calc(var(--pg) + 96px); } /* --run: the scroll the prints fly over; --hold: the finished book stays pinned after, so the last landing's wave plays with the book in full view (boss 2026-12-01) */
+.opener { --run: 640px; --pinh: calc(var(--pg) + 96px); }
 .hero { position: relative; z-index: 2; display: flex; flex-direction: column; justify-content: center; text-align: center; }
-.bookrun { position: relative; z-index: 3; height: calc(var(--pinh) + var(--run) + var(--hold)); }
+.bookrun { position: relative; z-index: 3; height: calc(var(--pinh) + var(--run)); }
 .bookpin { position: sticky; top: calc(var(--nav) + (var(--sv) - var(--nav) - var(--pinh)) / 2); height: var(--pinh); }
 html:not(.anim) .bookrun { height: auto; }
 html:not(.anim) .bookpin { position: relative; top: 0; height: auto; }
@@ -161,11 +161,6 @@ html:not(.anim) .bookpin { position: relative; top: 0; height: auto; }
     background: linear-gradient(90deg, rgba(255, 251, 242, 0) 6%, rgba(255, 251, 242, .05) 16%, rgba(255, 251, 242, .85) 28%, rgba(255, 251, 242, .85) 31%,
         rgba(255, 251, 242, .05) 42%, rgba(255, 251, 242, 0) 52%, rgba(255, 251, 242, 0) 64%, rgba(255, 251, 242, .45) 68%, rgba(255, 251, 242, 0) 72%); }
 .opener .print { --b: 0px; --ir: 0px; }
-/* weight and air (boss 1 Dec picked it from the shockwave references): the floor under the book, one canvas lying in
-   the book's own plane, painted before the book so the ring and the shadow puff never cover a page or a photo.
-   It exists only while a landing is playing. */
-.w4-floor { position: absolute; pointer-events: none; }
-.w4-floor canvas { position: absolute; pointer-events: none; }
 .opener .stk { position: absolute; inset: 0; background: #fff; border-radius: inherit;
     clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%); }
 .opener .stk img { position: absolute; left: var(--b); top: var(--b); width: calc(100% - 2 * var(--b)); height: calc(100% - 2 * var(--b)); border-radius: var(--ir); }
@@ -1152,8 +1147,7 @@ readingBook(document.querySelector('.offer .vis'), false);
         var heroTop = hr.top + scrollY / z, runTop = rr.top + scrollY / z; /* the stage rests at the top of the run until it pins */
         var stick = runTop - (parseFloat(getComputedStyle(pin).top) || 0); /* scroll position where the book pins */
         from = stick * .2;
-        var hv = getComputedStyle(box).getPropertyValue('--hold').trim(), hold = hv ? px(hv) : 0; /* the pinned stretch after the book is full: not part of the flight */
-        span = Math.max(1, stick + (run.offsetHeight - pin.offsetHeight - hold) * .85 - from);
+        span = Math.max(1, stick + (run.offsetHeight - pin.offsetHeight) * .85 - from);
         var phone = matchMedia('(max-width: 900px)').matches;
         var sw = stage.offsetWidth, sh = stage.offsetHeight;
         data = prints.map(function (el) {
@@ -1248,7 +1242,6 @@ readingBook(document.querySelector('.offer .vis'), false);
         }
         if (d.e >= 1 && d.lf <= 0 && !d.in) {
             d.in = true; d.hit = armed ? now : 0;
-            if (armed) window.dispatchEvent(new CustomEvent('print-landed', { detail: { el: d.el, order: d.order, last: data.every(function (x) { return x.in; }) } }));
         } else if ((d.e < .97 || d.lf > .05) && d.in) { d.in = false; d.hit = 0; }
         if (d.hit && now - d.hit < 1150) d.moving = true;  /* the edge melting */
         if (d.lf > .001 && d.e > 0) d.moving = true;          /* drifting on the air */
@@ -1429,134 +1422,6 @@ readingBook(document.querySelector('.offer .vis'), false);
     }
     clip(); addEventListener('scroll', clip, { passive: true }); addEventListener('resize', clip);
     document.addEventListener('visibilitychange', function () { if (!document.hidden) kick(); });
-})();
-/* w4, weight and air. A print pressed into the book presses the book into the mat: the book gives a pixel,
-   its contact shadow puffs out toward the far side and back, and a soft ring of air rolls out across the mat
-   (a light crest from the window with a green shade behind it). The last print gives one firm thump.
-   Desktop only (the anim class); phones and reduced motion get none of it. Boss 1 Dec picked it from four references. */
-(function () {
-    var root = document.documentElement;
-    if (!root.classList.contains('anim')) return;
-    var box = document.querySelector('.opener'), stage = box && box.querySelector('.bookstage');
-    if (!stage) return;
-    var pin = stage.parentNode;
-    var RES = .5;                       /* the bands are soft, half resolution is plenty */
-    var wrap = null, cv = null, ctx = null, raf = 0, items = [], pressAnim = null, G = null;
-
-    function geo() {
-        var pg = stage.offsetHeight, w = stage.offsetWidth;
-        var lw = Math.max(7, pg * .022), sq = Math.max(4, pg * .016), bt = Math.max(3, pg * .01);
-        var cs = getComputedStyle(stage);
-        var tilt = parseFloat(getComputedStyle(box).getPropertyValue('--tilt')); if (isNaN(tilt)) tilt = 12;
-        return { pg: pg, w: w, x0: -(lw + sq), y0: -sq, x1: w + lw + sq, y1: pg + lw + sq + bt, r: Math.max(2, pg * .008),
-                 tilt: tilt, M: Math.round(pg * 1.15 + 120), persp: cs.perspective, po: cs.perspectiveOrigin,
-                 left: stage.offsetLeft, top: stage.offsetTop };
-    }
-    function ensure() {
-        if (wrap) return;
-        G = geo();
-        var cw = G.w + 2 * G.M, ch = G.pg + 2 * G.M;
-        wrap = document.createElement('div'); wrap.className = 'w4-floor'; wrap.setAttribute('aria-hidden', 'true');
-        wrap.style.cssText = 'left:' + G.left + 'px;top:' + G.top + 'px;width:' + G.w + 'px;height:' + G.pg + 'px;perspective:' + G.persp + ';perspective-origin:' + G.po;
-        cv = document.createElement('canvas');
-        cv.width = Math.round(cw * RES); cv.height = Math.round(ch * RES);
-        cv.style.cssText = 'left:' + (-G.M) + 'px;top:' + (-G.M) + 'px;width:' + cw + 'px;height:' + ch + 'px;transform-origin:' +
-            (G.M + G.w / 2) + 'px ' + (G.M + G.pg) + 'px;transform:rotateX(' + G.tilt + 'deg)';
-        wrap.appendChild(cv);
-        pin.insertBefore(wrap, stage);   /* before the stage: painted under the book and the prints */
-        ctx = cv.getContext('2d');
-    }
-    function teardown() {
-        if (raf) cancelAnimationFrame(raf); raf = 0;
-        if (wrap) wrap.remove(); wrap = cv = ctx = null; items = [];
-    }
-    /* the board's outline grown by o, shifted by dx, dy. Close in it hugs the board; with round set, its corners
-       round out faster than it grows, so far out on the mat the wave front is an oval, not a frame (review fix) */
-    function outline(o, dx, dy, round) {
-        var k = RES, M = G.M, w = G.x1 - G.x0 + 2 * o, h = G.y1 - G.y0 + 2 * o;
-        var R = Math.min(w / 2, h / 2, G.r + o + (round ? o * o / (G.pg * .45) : 0));
-        ctx.beginPath();
-        ctx.roundRect((G.x0 - o + dx + M) * k, (G.y0 - o + dy + M) * k, w * k, h * k, R * k);
-    }
-    /* a soft band: many thin concentric outlines, each as strong as the profile says at its distance */
-    function band(fn, from, to, step, style, dx, dy, round) {
-        ctx.strokeStyle = style; ctx.lineWidth = step * 2 * RES;
-        for (var o = Math.max(0, from); o <= to; o += step) {
-            var a = fn(o); if (a < .003) continue;
-            ctx.globalAlpha = Math.min(1, a * .5);
-            outline(o, dx, dy, round); ctx.stroke();
-        }
-    }
-    function lightGrad(c0, c1, D) { /* the window is top left: the crest is brightest on that side */
-        var k = RES, M = G.M, ax = G.x0 - D + M, ay = G.y0 - D + M, L = (G.x1 - G.x0 + G.y1 - G.y0) / 2 + 2 * D; /* along 45 degrees, corner to corner */
-        var g = ctx.createLinearGradient(ax * k, ay * k, (ax + L) * k, (ay + L) * k);
-        g.addColorStop(0, c0); g.addColorStop(1, c1); return g;
-    }
-    function sstep(a, b, x) { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }
-    function radial(it, c0, c1) { /* a small landing is felt most on its own side of the book */
-        var k = RES, M = G.M, g = ctx.createRadialGradient((it.cx + M) * k, (it.cy + M) * k, 0, (it.cx + M) * k, (it.cy + M) * k, G.pg * 1.25 * k);
-        g.addColorStop(0, c0); g.addColorStop(1, c1); return g;
-    }
-    function draw(it, now) {
-        var t = (now - it.t0) / it.T;
-        if (t < 0) return true;
-        if (t >= 1) return false;
-        if (it.kind === 'ring') {
-            /* fast off the book, slowing as it spreads; it widens and fades while it is still moving */
-            var d = it.d0 + it.D * (1 - Math.pow(1 - t, it.ex || 1.7)), /* ex: how hard the front bursts off the book */ s = it.s0 + (it.s1 - it.s0) * Math.sqrt(t);
-            var env = sstep(0, .07, t) * Math.pow(1 - t, 1.6);
-            var A = it.A * env, step = Math.max(2, s / 4);
-            var lg = it.cx === undefined ? lightGrad('rgba(255,251,242,1)', 'rgba(255,251,242,.22)', it.D) : radial(it, 'rgba(255,251,242,1)', 'rgba(255,251,242,.2)');
-            var dg = it.cx === undefined ? lightGrad('rgba(0,48,12,.38)', 'rgba(0,48,12,1)', it.D) : radial(it, 'rgba(0,48,12,1)', 'rgba(0,48,12,.2)');
-            band(function (o) { var x = (o - d + 1.7 * s) / (1.15 * s); return A * it.ks * Math.exp(-x * x); }, d - 4.5 * s, d + s, step, dg, 0, 0, true);
-            /* the crest has a crisp front and a longer tail, so it reads as moving out */
-            band(function (o) { var x = (o - d) / (o > d ? .65 * s : 1.25 * s); return A * it.kl * Math.exp(-x * x); }, d - 3 * s, d + 2 * s, step, lg, 0, 0, true);
-        } else { /* the contact shadow puffing out toward the far side and back */
-            var u = Math.min(1, t / .75), e = it.e0 + (it.e1 - it.e0) * Math.sin(Math.PI * u) * (1 - .3 * u);
-            var a = it.A * sstep(0, .06, t) * Math.pow(1 - t, 1.8);
-            /* weaker on the window side, deepest away from it, like the book's own shadow (review fix) */
-            band(function (o) { var x = o / e; return a * Math.exp(-x * x); }, 0, e * 2.6, Math.max(2, e / 5), lightGrad('rgba(0,48,12,.4)', 'rgba(0,48,12,1)', e * 2.6), G.pg * .01 * (.6 + t), G.pg * .022 * (.6 + t));
-        }
-        return true;
-    }
-    function frame(now) {
-        raf = 0;
-        if (!ctx) return;
-        ctx.globalAlpha = 1; ctx.clearRect(0, 0, cv.width, cv.height);
-        items = items.filter(function (it) { return draw(it, now); });
-        if (items.length) raf = requestAnimationFrame(frame); else teardown();
-    }
-    function press(px, down, dur) { /* the book gives under the weight and comes back, no bounce */
-        if (pressAnim) pressAnim.cancel();
-        pressAnim = stage.animate([
-            { translate: '0 0', easing: 'cubic-bezier(.3,.6,.4,1)' },
-            { translate: '0 ' + px + 'px', offset: down / dur, easing: 'cubic-bezier(.45,0,.2,1)' },
-            { translate: '0 0' }
-        ], { duration: dur });
-        pressAnim.onfinish = function () { pressAnim = null; };
-    }
-    function land(e) {
-        var last = !!(e.detail && e.detail.last), now = performance.now();
-        var z = window.ZF || 1, r = stage.getBoundingClientRect(); /* a book already scrolling away gets no wave (boss 2026-12-01) */
-        if (r.top / z < 0 || r.bottom / z > innerHeight / z) return;
-        ensure();
-        var pg = G.pg;
-        if (last) {
-            press(2, 55, 800);
-            items.push({ kind: 'puff', t0: now, T: 820, A: .36, e0: pg * .008, e1: pg * .05 });
-            items.push({ kind: 'ring', t0: now + 10, T: 1800, d0: 6, D: pg * 1.1, s0: 10, s1: 40, A: 1, kl: .17, ks: .13, ex: 2.6 }); /* the last one bursts off the book (review fix) */
-        } else {
-            var el = e.detail && e.detail.el;
-            var cx = el ? el.offsetLeft + el.offsetWidth / 2 : G.w / 2, cy = el ? el.offsetTop + el.offsetHeight / 2 : G.pg / 2;
-            press(1, 70, 560);
-            items.push({ kind: 'puff', t0: now, T: 620, A: .2, e0: pg * .006, e1: pg * .035 });
-            items.push({ kind: 'ring', t0: now + 15, T: 950, d0: 6, D: pg * .34, s0: 6, s1: 17, A: 1, kl: .14, ks: .09, cx: cx, cy: cy });
-        }
-        while (items.length > 8) items.shift();
-        if (!raf) raf = requestAnimationFrame(frame);
-    }
-    addEventListener('print-landed', land);
-    addEventListener('resize', teardown);
 })();
 /* FAQ: one answer open at a time (boss 1 Dec). name="faq" does it natively in current browsers; this covers older ones */
 (function () {
