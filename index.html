@@ -127,7 +127,8 @@ html:not(.anim) .bookpin { position: relative; top: 0; height: auto; }
 .bookw { position: relative; display: inline-block; margin-left: .04em; font: 400 1.16em/1 "Gochi Hand", cursive; letter-spacing: 0; color: #fff; rotate: -3deg; }
 .bookw svg { position: absolute; left: -2%; width: 104%; bottom: -.04em; height: .22em; overflow: visible; }
 .bookw path { fill: none; stroke: var(--yellow); stroke-width: 8; stroke-linecap: round; }
-.opener .album .btn { height: 44px; }
+.opener .album .btn { height: 44px; background: var(--ink); color: #fff; } /* black Import on the white field (boss 1 Dec) */
+.opener .album .btn:hover { background: #000; } /* darker on hover, never grey (boss 1 Dec: "hovering grey is bad") */
 .opener .colophon { font: 500 14px/1.4 Outfit, sans-serif; color: rgba(255, 255, 255, .9); }
 /* a soft warm shadow round the screen edges over the green (boss 30 Nov: "that shadow on top"). It is pinned
    to the screen while the green is on it, so the frame stays put as the book scrolls under it. */
@@ -258,7 +259,7 @@ nav { transition: transform .32s var(--out); }
 nav.on-green.away { transform: translateY(-100%); }
 nav.on-white { background: #fff; } /* over the white How it works section, so there is no cream band */
 nav.on-green .brand img { filter: brightness(0) invert(1); }
-nav.on-green .brand span { color: #fff; }
+nav.on-green .brand span { color: var(--yellow); } /* the same yellow as the swash under "book" (boss 1 Dec); on the paper nav it stays green, yellow on paper is unreadable */
 nav.on-green .btn { background: #fff; color: #17130F; }
 nav.on-green .btn:hover { background: #fff8e6; }
 
@@ -284,7 +285,8 @@ section { padding: 128px 0; }
 .sky canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .04; } /* the boss's own setting from the hero tuner (30 Nov) */
 /* every part of a switch (the slide, the white, the shadow, the corners) runs on one curve and one length so the
    card moves as one thing (boss 30 Nov: "lil janky"; the corners used to snap square while the white faded) */
-details { padding: 24px; border-bottom: 1px solid var(--line); interpolate-size: allow-keywords;
+/* the whole row is the tap target: the padding sits on the summary, not the details (boss 1 Dec: "tap area is very less") */
+details { border-bottom: 1px solid var(--line); interpolate-size: allow-keywords;
     transition: background-color .3s var(--out), box-shadow .3s var(--out), border-color .3s var(--out), border-radius .3s var(--out); }
 /* two open answers in a row join into one card with a hairline between them; a gap would push the lower one down */
 details[open]:has(+ details[open]) { border-bottom-left-radius: 0; border-bottom-right-radius: 0; border-bottom-color: var(--line); }
@@ -295,17 +297,19 @@ details:has(+ details[open]) { border-bottom-color: transparent; } /* no hairlin
 /* the answer slides open where the browser can (Chrome); elsewhere it just appears */
 details::details-content { height: 0; overflow: clip; transition: height .3s var(--out), content-visibility .3s allow-discrete; }
 details[open]::details-content { height: auto; }
-summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 24px; font: 700 18px/1.4 Outfit, sans-serif; letter-spacing: -.01em; } /* heavier, as in the picked GPT frame */
+summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 24px; font: 700 18px/1.4 Outfit, sans-serif; letter-spacing: -.01em;
+    -webkit-tap-highlight-color: transparent; transition: padding-bottom .3s var(--out); }
+details[open] summary { padding-bottom: 8px; } /* open, the answer follows 8px under the question, as before */ /* heavier, as in the picked GPT frame */
 summary::-webkit-details-marker { display: none; }
-summary:focus-visible { outline: 2px solid var(--green); outline-offset: 8px; border-radius: 4px; }
+summary:focus-visible { outline: 2px solid var(--green); outline-offset: -2px; border-radius: 12px; }
 /* the round toggle: a plus drawn from two bars; open, the circle turns green and the upright bar folds away */
 summary::after { content: ""; flex: none; width: 32px; height: 32px; border-radius: 50%; color: var(--ink);
     background: linear-gradient(currentColor, currentColor) center / 12px 2px no-repeat, linear-gradient(currentColor, currentColor) center / 2px 12px no-repeat, rgba(19, 34, 26, .07);
     transition: background-color .2s ease, background-size .2s var(--out), color .2s ease; }
 details[open] summary::after { color: #fff; background-color: var(--green); background-size: 12px 2px, 2px 0; }
 @media (hover: hover) and (pointer: fine) { details:not([open]) summary:hover::after { background-color: rgba(19, 34, 26, .12); } }
-details p { padding-top: 8px; color: var(--muted); max-width: 36em; text-wrap: pretty; } /* padding, not margin: a margin leaks out of the sliding box and hopped 8px after every close */
-@media (prefers-reduced-motion: reduce) { details, details::details-content, summary::after { transition: none; } }
+details p { padding: 0 24px 24px; color: var(--muted); max-width: calc(36em + 48px); text-wrap: pretty; } /* padding, not margin: a margin leaks out of the sliding box and hopped 8px after every close */
+@media (prefers-reduced-motion: reduce) { details, details::details-content, summary, summary::after { transition: none; } }
 
 /* Closing: the finished books on the shelf, one line and one button, then the footer row. */
 .closing { border-top: 1px solid var(--line); padding-top: 96px; }
@@ -350,19 +354,25 @@ details p { padding-top: 8px; color: var(--muted); max-width: 36em; text-wrap: p
 .lcap { position: absolute; left: 4.762%; width: 90.476%; top: 92.857%; height: 2.381%; display: flex; align-items: center; justify-content: center;
     font: 300 1.6cqw / 1.4 Inter, sans-serif; color: #555; white-space: nowrap; }
 
-/* Reviews (boss 1 Dec picked the bento): one big spread, the quote card and three more photos of real books.
-   One customer so far, so one quote; its copy and name are placeholders for the review Laurens collects.
-   Rows are at least a column wide, so the photos are square; a longer quote makes its row taller. */
+/* Reviews in three columns (boss 1 Dec sketch): a tall photo, the quote card over a photo, and a tall photo with a
+   quote printed on it in the carousel's old style (a dark fade at the foot, white words). Quotes, names and photos are
+   placeholders until the real reviews come in. The grid is half as tall as it is wide; a longer quote makes its row taller. */
 .vbox { container-type: inline-size; }
-.vgrid { --c: calc((100cqw - 48px) / 4); display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(2, minmax(var(--c), auto));
-    grid-template-areas: "big big q a" "big big b c"; gap: 16px; margin-top: 48px; }
+.vgrid { --h: calc((100cqw - 32px) * .5 - 16px); display: grid; grid-template-columns: 4fr 3fr 3fr;
+    grid-template-rows: minmax(calc(var(--h) * .56), auto) minmax(calc(var(--h) * .44), auto);
+    grid-template-areas: "big q pq" "big a pq"; gap: 16px; margin-top: 48px; }
 .vt { position: relative; border-radius: 16px; overflow: hidden; background: var(--paper-2); }
 .vt img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .vt.big { grid-area: big; }
-.vt.big img { object-position: 22% 50%; } /* the square crop keeps the whole DONE! sign */
+.vt.big img { object-position: 12% 50%; } /* the tall crop keeps the group and the whole DONE! sign */
 .vt.a { grid-area: a; }
-.vt.b { grid-area: b; }
-.vt.c { grid-area: c; }
+.vt.pq { grid-area: pq; }
+.vt.pq img { object-position: 24% 50%; } /* the top book's mountain cover above, the wooden table under the words */
+.vt.pq::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0, 0, 0, 0) 40%, rgba(0, 0, 0, .55)); }
+.vt.pq figcaption { position: absolute; left: 32px; right: 32px; bottom: 32px; z-index: 1; color: #fff; }
+.vt.pq blockquote { font: 500 clamp(20px, 1.8vw, 28px)/1.3 Inter, sans-serif; letter-spacing: -.01em; text-wrap: pretty; }
+.vt.pq .who { margin-top: 16px; font-size: 14px; color: rgba(255, 255, 255, .82); }
+.vt.pq .who b { font-weight: 600; color: #fff; }
 .vq { grid-area: q; display: flex; flex-direction: column; justify-content: space-between; gap: 24px; padding: 32px; border: 1px solid var(--line); border-radius: 16px; background: #fff; }
 .vq blockquote { font: 600 clamp(18px, 1.7vw, 24px)/1.2 Outfit, sans-serif; letter-spacing: -.015em; color: var(--ink); text-wrap: pretty; }
 .vq figcaption { font-size: 14px; color: var(--muted); }
@@ -628,9 +638,11 @@ details p { padding-top: 8px; color: var(--muted); max-width: 36em; text-wrap: p
     .offer { grid-template-columns: 1fr; gap: 32px; padding: 32px 24px; }
     .odet h3 { font-size: 32px; }
     .odet .price { font-size: 44px; }
-    /* reviews: the big spread across the top at its own shape, then two columns */
-    .vgrid { --c: calc((100cqw - 16px) / 2); grid-template-columns: 1fr 1fr; grid-template-rows: calc(100cqw * .625) repeat(2, minmax(var(--c), auto));
-        grid-template-areas: "big big" "q a" "b c"; margin-top: 32px; }
+    /* reviews: the big spread across the top at its own shape, the quote beside a photo, then the photo with its quote */
+    .vgrid { --c: calc((100cqw - 16px) / 2); grid-template-columns: 1fr 1fr; grid-template-rows: calc(100cqw * .625) minmax(var(--c), auto) calc(100cqw * .75);
+        grid-template-areas: "big big" "q a" "pq pq"; margin-top: 32px; }
+    .vt.pq img { object-position: 50% 50%; }
+    .vt.pq figcaption { left: 24px; right: 24px; bottom: 24px; }
     .vt.big img { object-position: 50% 50%; }
     .vq { padding: 24px; }
     .vq blockquote { font-size: clamp(20px, 3.4vw, 28px); }
@@ -699,7 +711,8 @@ details p { padding-top: 8px; color: var(--muted); max-width: 36em; text-wrap: p
     /* the green fills at least the screen (boss 1 Dec: "full vh 100"); the book sits 52 px under the link, lower on a tall phone */
     html:not(.anim) .opener { display: flex; flex-direction: column; min-height: 100vh; min-height: 100svh; }
     html:not(.anim) .opener .bookrun { margin-top: auto; padding: 52px 0 24px; }
-    .vgrid { grid-template-rows: calc(100cqw * .625) auto var(--c) calc(100cqw * .625); grid-template-areas: "big big" "q q" "a b" "c c"; }
+    .vgrid { grid-template-rows: calc(100cqw * .625) auto calc(100cqw * .625) calc(100cqw * 1.125); grid-template-areas: "big big" "q q" "a a" "pq pq"; }
+    .vt.pq img { object-position: 30% 50%; }
 }
 /* Paper (boss 1 Dec: "I can't feel the paper texture", then "too much" at 1.4x and "reduce lil more" at 0.8x, then he
    picked D "Linen emboss" of four GPT papers): a fine linen-embossed sheet (GPT scan), made into a seamless 512 px tile
@@ -766,9 +779,8 @@ body, nav:not(.on-green), .steps, .pricing { background-image: url(img/paper-lin
         <div class="vgrid">
             <div class="vt big"><img src="img/reviews/r2.jpg" width="1600" height="1000" loading="lazy" alt="An open layflat book: a trekking group on a Himalayan summit at sunrise, holding up a DONE! Deoriatal Chandrashila sign"></div>
             <figure class="vq"><blockquote>“Quote from a customer about their book goes here, in their own words.”</blockquote><figcaption><b>Customer name</b>Their book, layflat</figcaption></figure>
-            <div class="vt a"><img src="img/reviews/r1.jpg" width="1600" height="1000" loading="lazy" alt="Two photobooks stacked on a wooden table, the top one with a mountain range on its cover"></div>
-            <div class="vt b"><img src="img/reviews/r3.jpg" width="1600" height="1000" loading="lazy" alt="An open book: a man on a red tractor on the left page, the Taj Mahal from a rooftop and two people raising a glass on the right"></div>
-            <div class="vt c"><img src="img/reviews/r5.jpg" width="1600" height="1000" loading="lazy" alt="A hand holding a book open on a sunset over the sea and a drawn map of the trip"></div>
+            <div class="vt a"><img src="img/reviews/r3.jpg" width="1600" height="1000" loading="lazy" alt="An open book: a man on a red tractor on the left page, the Taj Mahal from a rooftop and two people raising a glass on the right"></div>
+            <figure class="vt pq"><img src="img/reviews/r1.jpg" width="1600" height="1000" loading="lazy" alt="Two photobooks stacked on a wooden table, the top one with a mountain range on its cover"><figcaption><blockquote>“Another customer’s words about their book go here.”</blockquote><p class="who"><b>Customer name</b> · Their book, layflat</p></figcaption></figure>
         </div>
     </div>
 </section>
@@ -820,11 +832,11 @@ body, nav:not(.on-green), .steps, .pricing { background-image: url(img/paper-lin
                 <p class="faq-help">Still stuck? <a href="mailto:support@ente.io">support@ente.io</a></p>
             </div>
             <div class="list">
-                <details open><summary>How many photos do I need?</summary><p>A book holds up to 100 pages, and you can add or remove pages any time.</p></details>
-                <details><summary>How much does it cost?</summary><p>Designing your book is free. A printed book is $99.</p></details>
-                <details><summary>Can I come back and edit later?</summary><p>Yes, your book is saved in this browser, so you can pick up where you left off.</p></details>
-                <details><summary>Do I need an Ente account?</summary><p>No, paste a shared Ente album link or add photos from your device.</p></details>
-                <details><summary>What do I get at the end?</summary><p>A printed 21 × 21 cm hardcover layflat book.</p></details>
+                <details name="faq" open><summary>How many photos do I need?</summary><p>A book holds up to 100 pages, and you can add or remove pages any time.</p></details>
+                <details name="faq"><summary>How much does it cost?</summary><p>Designing your book is free. A printed book is $99.</p></details>
+                <details name="faq"><summary>Can I come back and edit later?</summary><p>Yes, your book is saved in this browser, so you can pick up where you left off.</p></details>
+                <details name="faq"><summary>Do I need an Ente account?</summary><p>No, paste a shared Ente album link or add photos from your device.</p></details>
+                <details name="faq"><summary>What do I get at the end?</summary><p>A printed 21 × 21 cm hardcover layflat book.</p></details>
             </div>
         </div>
     </div>
@@ -1409,6 +1421,11 @@ readingBook(document.querySelector('.offer .vis'), false);
     }
     clip(); addEventListener('scroll', clip, { passive: true }); addEventListener('resize', clip);
     document.addEventListener('visibilitychange', function () { if (!document.hidden) kick(); });
+})();
+/* FAQ: one answer open at a time (boss 1 Dec). name="faq" does it natively in current browsers; this covers older ones */
+(function () {
+    var all = [].slice.call(document.querySelectorAll('.faq details'));
+    all.forEach(function (d) { d.addEventListener('toggle', function () { if (d.open) all.forEach(function (o) { if (o !== d && o.open) o.open = false; }); }); });
 })();
 </script>
 </body>

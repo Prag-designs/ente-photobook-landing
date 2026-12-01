@@ -37,6 +37,11 @@ Notes for Claude (or anyone) working on this page. `README.md` covers what the p
 - **Safari**: `backface-visibility` is unreliable. Back faces (`.sb`) are `visibility: hidden` at rest and the turn animation switches them on. Without that, Safari shows the back of the sheet on the still page.
 - The back face content is offset by `+ 2px` because the face box runs from -1 to the strip width + 2. Change one and change the other.
 
+## Books people made and the FAQ
+
+- Reviews (`.vgrid`): a three-column grid, `"big q pq" / "big a pq"`. `.vt.pq` is a photo with its quote printed on it: a dark fade at the foot (`::after`) and white text in the `figcaption`. Under 900 px it becomes two columns, under 600 px one. Each photo's crop is set with `object-position`, so check the crop at every width after swapping a photo.
+- FAQ: each `<details name="faq">` is part of one exclusive group, so opening one closes the others; a small script at the end of the page does the same for older browsers. The padding sits on the `<summary>`, not the `<details>`, so the whole row is the tap target. Keep it that way if you restyle it.
+
 ## Flipbooks (`readingBook`)
 
 The hero on phones and the book in What you get. Spreads are built from small layout helpers (`full`, `two`, `wide`, `four`); the book opens, then turns a few leaves at a time. It only runs while on screen and the tab is visible.

@@ -18,15 +18,15 @@ Then open http://localhost:8793. Use a server rather than opening the file direc
 | --- | --- | --- |
 | Nav | `<nav class="on-green">` | Logo + "Make your book" |
 | Hero | `.opener`, `#start` | Headline, album link field, and the book. On screens wider than 900 px, loose prints fly into the book as you scroll. On 900 px and under it is a still flat book (a page flipbook, `.hflip`). |
-| Books people made | `.voices`, `#stories` | Four photos and one quote card |
+| Books people made | `.voices`, `#stories` | Three columns: a tall photo, the quote card above a photo, and a tall photo with a quote printed on it |
 | How it works | `.steps`, `#how` | Three looping demo cards: 1 paste a link, 2 the app lays out pages (four layouts in an 18 s loop), 3 the finished book turning its pages |
 | What you get | `.pricing`, `#pricing` | Hardcover layflat, the price, a flipbook |
-| Good to know | `.faq`, `#faq` | Native `<details>` accordion |
+| Good to know | `.faq`, `#faq` | Native `<details>` accordion: one answer open at a time, the whole row is the tap target |
 | Footer | `.closing` | Closing line, shelf photo, Ente links |
 
 ## Still to do before it goes public
 
-- **Quote card** in "Books people made" is a placeholder ("Quote from a customer about their book goes here", "Customer name"). Needs a real customer quote, or remove the card.
+- **Quotes** in "Books people made" are placeholders: the quote card and the quote on the right-hand photo ("Customer name"). They need real customer quotes and names. The three review photos are stand-ins too; swap them for photos from the same customers.
 - **Product details**: the page says hardcover layflat, 21 × 21 cm, up to 100 pages, $99. Confirm these. Softcover is not on the page yet.
 - **Import form is a demo**: `onsubmit="return false"`, and "or add photos from your device" does nothing. Wire both to the photobook app.
 - **Share tags**: no `og:` / Twitter tags or meta description yet, so a shared link has no preview card.
