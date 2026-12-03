@@ -3,9 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ente Photobook</title>
+<title>Ente Photobook v2</title>
 <!-- the hero's scroll animation runs on wide screens only; phones and small tablets get the finished book, still (boss 1 Dec) -->
-<script>try{if(!matchMedia("(prefers-reduced-motion: reduce)").matches&&matchMedia("(min-width: 901px)").matches)document.documentElement.classList.add("anim")}catch(e){}</script>
+<!-- v2: no html.anim, so no scroll runway in the hero; the reading book flips at every width (boss 2 Dec) -->
+<!-- v2 3r: from 901 px without reduced motion the hero gets its scroll to fit back (html.fit, parts/hero-fit.js) -->
+<script>try{if(!matchMedia("(prefers-reduced-motion: reduce)").matches&&matchMedia("(min-width: 901px)").matches)document.documentElement.classList.add("fit")}catch(e){}</script>
 <!-- on a screen wider than a 16-inch laptop (1728 px) the whole page is the laptop layout scaled up, so a monitor shows the
      same composition bigger instead of a laptop-sized page in a sea of green (boss 1 Dec). The zoom also stops where the
      page would get shorter than 900 px, so an ultrawide gets a wider page instead of a squashed one. --zf carries the factor for
@@ -20,6 +22,7 @@ function z(){var q=(devicePixelRatio||1)/r0,f=ok?Math.max(1,Math.min(innerWidth*
 <!-- Rough pass. The real page bundles these fonts like the app does. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Gochi+Hand&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@700;800;900&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@900&text=Build%20with%20love%2C%20so%20much%20love.&display=swap" rel="stylesheet">
 <style>
 /* System: type 14 / 16 / 18 / 24 / 44 / 84. Space from 4 8 12 16 24 32 48 64 96 128.
@@ -259,7 +262,7 @@ nav { transition: transform .32s var(--out); }
 nav.on-green.away { transform: translateY(-100%); }
 nav.on-white { background: #fff; } /* over the white How it works section, so there is no cream band */
 nav.on-green .brand img { filter: brightness(0) invert(1); }
-nav.on-green .brand span { color: var(--yellow); } /* the same yellow as the swash under "book" (boss 1 Dec); on the paper nav it stays green, yellow on paper is unreadable */
+nav.on-green .brand span { color: #fff; } /* white on the green (boss 2 Dec, was the swash yellow); on the paper nav it stays green */
 nav.on-green .btn { background: #fff; color: #17130F; }
 nav.on-green .btn:hover { background: #fff8e6; }
 
@@ -317,7 +320,7 @@ details p { padding: 0 24px 24px; color: var(--muted); max-width: calc(36em + 48
 .closing-copy h2 { max-width: 11em; }
 .closing-copy .btn { margin-top: 32px; }
 /* The shelf (boss 30 Nov picked version B of the GPT set, then "use the images only"): the picked scene as one
-   photograph, img/book/shelf.jpg, made from a Codex render of that frame. Its wall was evened out to pure white,
+   photograph, book/shelf.jpg, made from a Codex render of that frame. Its wall was evened out to pure white,
    and its edges fade to white, so with multiply the white takes the page's own cream and no edge of the picture shows. */
 .closing-art .shelf { display: block; width: 100%; height: auto; mix-blend-mode: multiply; }
 
@@ -720,13 +723,810 @@ details p { padding: 0 24px 24px; color: var(--muted); max-width: calc(36em + 48
    at the same strength as the drawing paper before it, multiplied onto each background's own colour. Every background except the hero green and the
    footer; cards and photos stay clean (the shelf picture is multiplied onto the page on purpose, so it takes the paper too). */
 body, nav:not(.on-green), .steps, .pricing { background-image: url(img/paper-linen.jpg); background-size: 512px; background-blend-mode: multiply; }
+/* ===== v2 additions (2 Dec). Everything above this line is the live page, unchanged. ===== */
+
+/* Hero (boss 2 Dec on the scroll hero: "consider removing this interaction ... put a full book always flipping"):
+   the scroll runway is off at every width (build.py drops the script that set html.anim), and the reading book the
+   phones already had (closed on its photo cover, it opens, then keeps turning pages, only while on screen) is the
+   hero book on laptops too, in place of the still book with the loose prints. */
+@media (min-width: 901px) {
+    html:not(.anim) .opener .bookstage { display: none; }
+    html:not(.anim) .opener .hflip { display: block; width: calc(var(--pg) * 2); margin: 0 auto; }
+    /* boss 2 Dec: "bring the whole thing lil below". A turning page rises ~80 px above the book in perspective and
+       nearly touched "or add photos from your device"; 48 px more under the link gives it clear air */
+    html:not(.anim) .opener .hflip { margin-top: 48px; }
+}
+/* boss 2 Dec, on the words: "bring this as well below" (+48 px), then "move below" (+48 px more): the whole first
+   screen (words, field, book) 96 px lower than the live page; on a 1512x771 laptop the words now sit mid-screen and
+   the top of the book shows under them */
+@media (min-width: 901px) {
+    .opener .hero { margin-top: calc(clamp(16px, calc(4svh / var(--zf, 1)), 48px) + 96px); }
+}
+/* boss 2 Dec: "use 08c225 bg color", Ente's own green (the live page has a calmer #17b02f) */
+.opener { background: #08c225; }
+
+/* The layflat page turn (boss 2 Dec: "improve the page flip like real lay flat book page flip", then "semi-rigid pages
+   with very minimal curvature, rotating from the spine rather than curling like ordinary paper"; script: build.py 3d).
+   The turning page is three pieces hinged one on the next (build.py semiLeaf): a hinge strip at the spine, the stiff
+   body and the tip, flexing about 6 degrees in all; the joins sit in the page's blank margins. Its outer edge shows
+   the page's thickness (--th, ~0.65% of the page width, set by the script). */
+.flipbook .turn.semi .sg { position: absolute; top: 0; height: 100%; transform-origin: 0 50%; transform-style: preserve-3d; }
+.flipbook .turn.semi .s0 { left: 0; width: 8%; }                   /* SEG in build.py: .08 / .84 / .08 of the page */
+.flipbook .turn.semi .s1 { left: 100%; width: 1050%; }             /* .84 / .08 */
+.flipbook .turn.semi .s2 { left: 100%; width: calc(100% * 8 / 84); }
+.flipbook .turn.semi .fc { position: absolute; top: 0; bottom: 0; left: -1px; right: -1px; overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.flipbook .turn.semi .fc.b { transform: rotateY(180deg); visibility: hidden; }
+.flipbook .turn.semi .pp { background: linear-gradient(155deg, #fff 38%, #fbfaf6 75%, #f6f4ef); } /* the paper, one sheet across the pieces */
+.flipbook .turn.semi .edge { position: absolute; top: 0; bottom: 0; left: calc(100% - var(--th, 3px) / 2); width: var(--th, 3px);
+    transform: rotateY(90deg); background: linear-gradient(90deg, #ddd3bf, #fbf8f1 50%, #ddd3bf); }
+.flipbook .turn.semi .sh { left: 0; right: 0; background: rgba(18, 14, 10, .3); } /* one shade for the page, over each piece's whole face including the overlaps */
+/* a soft sheen across the photo paper as it tips toward the window */
+.flipbook .turn.semi .gloss { position: absolute; inset: 0; z-index: 3; pointer-events: none; opacity: 0;
+    background: linear-gradient(115deg, rgba(255, 255, 255, 0) 18%, rgba(255, 255, 255, .24) 46%, rgba(255, 255, 255, 0) 72%); }
+/* the shadow on the page under the board: a dark band that reaches just past the board's edge and fades at its end;
+   the script sets its reach (scaleX from the spine) and its strength */
+:is(.opener, .pfg, .pfp) .flipbook .cast { opacity: 0; }
+:is(.opener, .pfg, .pfp) .flipbook .cast.r { transform-origin: 0 50%; background: linear-gradient(90deg, rgb(18, 14, 10) 72%, rgba(18, 14, 10, 0)); }
+:is(.opener, .pfg, .pfp) .flipbook .cast.l { transform-origin: 100% 50%; background: linear-gradient(270deg, rgb(18, 14, 10) 72%, rgba(18, 14, 10, 0)); }
+
+/* Film: the book in hand, a wide 16:9 film block under a centred title (boss ref: WhiteWall's coffee-table-book video).
+   Until the real film exists the poster is a real photo of a printed book (v2/real/IMG_3929.jpg, cropped to 16:9);
+   drop the file at v2/site/video/photobook.mp4 and the play button plays it. */
+.film { background: #fff url(img/paper-linen.jpg); background-size: 512px; background-blend-mode: multiply; } /* same white + linen as the pricing section below it */
+.film h2 { text-align: center; }
+/* boss 2 Dec on the full-column film: "too big, reduce the size" -> 960 wide (was the 1200 column), 540 tall, title + film fit one laptop screen */
+.film-box { position: relative; max-width: 960px; margin: 48px auto 0; aspect-ratio: 16 / 9; border-radius: 16px; overflow: hidden; background: #2a2118; }
+.film-box video, .film-box .film-poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.film-shade { position: absolute; inset: 0; background: rgba(0, 0, 0, .4); pointer-events: none; transition: opacity .3s cubic-bezier(.23, 1, .32, 1); }
+.film-play { position: absolute; inset: 0; display: grid; place-items: center; border: 0; background: none; cursor: pointer; color: #fff; }
+.film-play svg { width: 64px; height: 64px; filter: drop-shadow(0 2px 8px rgba(0, 0, 0, .35)); transition: transform .3s cubic-bezier(.23, 1, .32, 1); }
+@media (hover: hover) and (pointer: fine) { .film-play:hover svg { transform: scale(1.02); } }
+.film-play:active svg { transform: scale(.97); }
+.film-box.on .film-shade, .film-box.on .film-play, .film-box.on .film-poster { opacity: 0; visibility: hidden; }
+@media (max-width: 600px) { .film-box { margin-top: 32px; border-radius: 12px; } .film-play svg { width: 48px; height: 48px; } }
+
+/* boss 2 Dec: "just go one color, white, whole, after the hero section". Below the green, the page, every section
+   and the nav are plain white: no cream paper (#fbf8f2), no linen texture. The leaf-and-window light now stops at
+   the bottom of the green (build.py 3e), so nothing shades the white. Grey cards, the green pricing panel, the FAQ's
+   open card and the green footer panel are untouched. */
+body, nav:not(.on-green), .steps, .pricing { background: #fff; }
+
+/* Books people made (boss 2 Dec): four photos, no quotes, in his order: the son holding the open book (tall, left), the
+   book on the table (top middle), the parents with it (below), a hand holding the closed book (tall, right). AI reference
+   photos until the real shoot (build.py 5a). Laptop keeps the live grid's frame. Tablet: a 2x2 of squares in the same
+   order. Phone: the son full width, then the book beside the hand, then the parents full width at their own 3:2. */
+.vgrid.people .pm1 { grid-area: big; }
+.vgrid.people .pm2 { grid-area: q; }
+.vgrid.people .pm3 { grid-area: a; }
+.vgrid.people .pm4 { grid-area: pq; }
+@media (max-width: 900px) {
+    .vgrid.people { grid-template-rows: var(--c) var(--c); grid-template-areas: "big q" "a pq"; }
+    .vgrid.people .pm3 img { object-position: 70% 50%; }  /* both faces and the whole book in the square */
+    .vgrid.people .pm4 img { object-position: 50% 39%; }  /* the whole book and the thumb in the square */
+}
+@media (max-width: 600px) {
+    .vgrid.people { grid-template-rows: 100cqw var(--c) calc(100cqw * 2 / 3); grid-template-areas: "big big" "q pq" "a a"; }
+    .vgrid.people .pm3 img { object-position: 50% 50%; }
+}
+
+/* A little curvature on the open pages (boss 2 Dec on the hero's open spread: "lil curvature we can add right?").
+   A layflat book still dips into its spine: over the inner 16% of each page the top and foot edges curve down into the
+   gutter (1.1% of the page height at the spine, so the ivory board shows a touch more there), and the shading follows
+   the curve with the window light from the top left: the left page darkens as it bends away into the gutter, the right
+   page catches a soft sheen as it bends toward the light, then a fine crease at the spine. The shading stays inside
+   the 11.9% margin (11.5% wide) so it never washes the edge of a photo; only the edge curve runs the full 16%. The photos sit 11.9% in
+   from the edges, so only the paper margins bend. The turning page (.pp.f is its right-page face, .pp.b its left-page
+   face) carries the same shape and shading, so nothing jumps when a turn lifts off or lands. */
+:is(.opener, .pfg, .pfp) .flipbook .leaf.l, :is(.opener, .pfg, .pfp) .flipbook .turn.semi .pp.b { clip-path: polygon(-3px 0, 84% 0%, 86% 0.017%, 88% 0.069%, 90% 0.155%, 92% 0.275%, 94% 0.43%, 96% 0.619%, 98% 0.842%, 100% 1.1%, 100% calc(100% + 3px - 1 * (1.1% + 3px)), 98% calc(100% + 3px - 0.766 * (1.1% + 3px)), 96% calc(100% + 3px - 0.562 * (1.1% + 3px)), 94% calc(100% + 3px - 0.391 * (1.1% + 3px)), 92% calc(100% + 3px - 0.25 * (1.1% + 3px)), 90% calc(100% + 3px - 0.141 * (1.1% + 3px)), 88% calc(100% + 3px - 0.062 * (1.1% + 3px)), 86% calc(100% + 3px - 0.016 * (1.1% + 3px)), 84% calc(100% + 3px - 0 * (1.1% + 3px)), -3px calc(100% + 3px)); }
+:is(.opener, .pfg, .pfp) .flipbook .leaf.r, :is(.opener, .pfg, .pfp) .flipbook .turn.semi .pp.f { clip-path: polygon(0% 1.1%, 2% 0.842%, 4% 0.619%, 6% 0.43%, 8% 0.275%, 10% 0.155%, 12% 0.069%, 14% 0.017%, 16% 0%, calc(100% + 3px) 0, calc(100% + 3px) calc(100% + 3px), 16% calc(100% + 3px - 0 * (1.1% + 3px)), 14% calc(100% + 3px - 0.016 * (1.1% + 3px)), 12% calc(100% + 3px - 0.062 * (1.1% + 3px)), 10% calc(100% + 3px - 0.141 * (1.1% + 3px)), 8% calc(100% + 3px - 0.25 * (1.1% + 3px)), 6% calc(100% + 3px - 0.391 * (1.1% + 3px)), 4% calc(100% + 3px - 0.562 * (1.1% + 3px)), 2% calc(100% + 3px - 0.766 * (1.1% + 3px)), 0% calc(100% + 3px - 1 * (1.1% + 3px))); }
+:is(.opener, .pfg, .pfp) .flipbook .leaf.l::after, :is(.opener, .pfg, .pfp) .flipbook .turn.semi .pp.b::after { width: 11.5%;
+    background: linear-gradient(90deg, rgba(30, 24, 16, 0), rgba(30, 24, 16, .03) 40%, rgba(30, 24, 16, .08) 68%, rgba(30, 24, 16, .16) 88%, rgba(30, 24, 16, .27));
+    box-shadow: inset -1px 0 0 rgba(30, 24, 16, .16); }
+:is(.opener, .pfg, .pfp) .flipbook .leaf.r::before, :is(.opener, .pfg, .pfp) .flipbook .turn.semi .pp.f::after { width: 11.5%;
+    background: linear-gradient(270deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, .5) 42%, rgba(255, 255, 255, .25) 66%, rgba(30, 24, 16, .05) 84%, rgba(30, 24, 16, .19));
+    box-shadow: inset 1px 0 0 rgba(30, 24, 16, .1); }
+
+/* Pricing (boss 2 Dec: "this section is bad"; "for pricing we can go full green, same like hero section treatment";
+   his frame; "comp, typo is bad" -> 4 GPT versions; he picked version 4 (v2/pricing-pass/g4-tilted-big.png), "like this,
+   book animated, one page flipping"). The whole section in the hero's green with its dot grid and dark-green edge shadow,
+   a compact block of words on the left third, and the open Goa book big on the right, turned 6 degrees, running off the
+   right edge and a little off the foot. The book is the hero's own reading book (readingBook in the page script, started
+   from build.py 3i): it opens on the Goa spread and turns one stiff layflat page at a time while it is on screen. The Goa
+   photos were cut out of the book render and flattened (img/goa/). Earlier takes: pricing-stage.* and pricing-frame.*. */
+.pricing.pfg { position: relative; overflow: clip; display: flex; align-items: center; padding: var(--nav) 0 0; background: #08c225;
+    height: max(600px, min(calc(100svh / var(--zf, 1)), calc(62vw / var(--zf, 1)))); } /* a full screen; the clear nav sits over its top, as on the hero */
+.pfg::before { content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(circle, rgba(255, 255, 255, .12) 1px, transparent 1.6px) 50% 50% / 24px 24px; background-attachment: fixed; }
+.pfg::after { content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none; box-shadow: inset 0 0 clamp(72px, calc(9vw / var(--zf, 1)), 160px) rgba(0, 56, 12, .3); }
+.pfg-copy { position: relative; z-index: 2; color: #fff; }
+/* the words, as GPT version 4 (boss 2 Dec, "this is not great" on the first take): one tight block, the price the
+   biggest thing in it with "a book" hugging it and its line on the price's baseline, solid checks, even gaps (32/32/40) */
+.pfg .pfg-h { font: 800 clamp(44px, calc(5.2vw / var(--zf, 1)), 84px)/.92 Outfit, sans-serif; letter-spacing: -.03em; color: #fff; }
+.pfg-price { display: flex; align-items: baseline; gap: 12px; margin-top: 32px; color: #fff; }
+.pfg-num { font: 800 clamp(72px, calc(7.4vw / var(--zf, 1)), 120px)/.86 Outfit, sans-serif; letter-spacing: -.04em; }
+.pfg .bookw.pfg-per { font-size: clamp(32px, calc(3vw / var(--zf, 1)), 48px); margin: 0; translate: 0 -.4em; }
+.pfg-facts { display: grid; gap: 12px; margin: 32px 0 0; padding: 0; list-style: none; }
+.pfg-facts li { display: flex; align-items: center; gap: 16px; font: 600 clamp(20px, calc(1.6vw / var(--zf, 1)), 24px)/1.2 Outfit, sans-serif; color: #fff; }
+.pfg-facts svg { flex: none; width: 1em; height: 1em; fill: none; stroke: #fff; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+.pfg-btn { display: inline-flex; align-items: center; height: 64px; margin-top: 40px; padding: 0 40px; border-radius: 999px; background: #fff; color: #17130F;
+    font: 700 22px/1 Outfit, sans-serif; transition: transform .3s ease, background-color .3s ease; }
+@media (hover: hover) and (pointer: fine) { .pfg-btn:hover { transform: scale(1.02); background: #fff8e6; } } /* never grey on hover (boss 1 Dec) */
+.pfg-btn:active { transform: scale(.97); }
+/* the desk under the nav. Boss 2 Dec on the first build: "make it bigger, don't tilt this much" and "the shadow on the bg
+   should be stronger, it should feel like it is actually on the bg". The page is 80% of the desk's height, the left page
+   starts a little left of the middle, the book is turned 3 degrees, and it sits on the green with two shadows: a tight
+   dark-green contact line on the book itself and a wide soft pool under it that never moves (so the turn stays cheap) */
+.pfg-desk { position: absolute; left: 0; right: 0; top: var(--nav); bottom: 0; z-index: 1; pointer-events: none; }
+.pfg-book { --pp: min(calc(37vw / var(--zf, 1)), calc((100svh - var(--nav)) * .8 / var(--zf, 1)));
+    position: absolute; left: 44%; top: 50%; width: calc(var(--pp) * 2); translate: 0 -50%; rotate: 3deg; }
+.pfg .flipbook .spread { filter: drop-shadow(0 2px 2px rgba(0, 36, 6, .45)) drop-shadow(0 10px 14px rgba(0, 36, 6, .32)); }
+.pfg-book::before { content: ""; position: absolute; z-index: -1; left: 2%; right: 2%; top: 6%; bottom: -2%; border-radius: 12px;
+    background: rgba(0, 40, 8, .6); filter: blur(calc(var(--pp) * .06)); translate: calc(var(--pp) * .02) calc(var(--pp) * .07); }
+@media (max-width: 900px) {
+    .pricing.pfg { display: block; height: auto; padding: calc(var(--nav) + 48px) 0 0; }
+    .pfg::before { background-size: 16px 16px; }
+    .pfg-desk { position: relative; top: auto; height: calc(var(--pp-m) * 1.4); margin-top: 48px; --pp-m: min(66vw, 460px); }
+    .pfg-book { --pp: var(--pp-m); left: 24px; top: 44%; rotate: 3deg; }
+    .pfg-btn { height: 56px; padding: 0 32px; font-size: 20px; }
+}
+
+/* FAQ: the open question is a soft green card (boss 2 Dec: "this has to be a different colour when selected"). Since the
+   page after the hero went flat white, the open card was white on white and only its faint shadow told it apart. The
+   tint is the brand green at about 8% on white; the answer grey still reads at 5:1 on it */
+.faq details[open] { background: #f3f4f3; box-shadow: none; } /* boss 2 Dec, second pass: "grey selection" (was the green tint #ebf9ee) */
+
+/* Simple footer (boss 2 Dec: "do a simple footer", on the big green "Build with love" panel). White like the rest of the
+   page after the hero: a hairline, the brand mark and the same ten links on one line, then Ente's line small with the
+   four social accounts. Links go a deeper green on hover, never grey */
+.foot-s { margin-top: 96px; border-top: 1px solid var(--line); padding: 48px 0 32px; }
+.fs-top { display: flex; align-items: center; justify-content: space-between; gap: 32px; }
+.fs-links { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px 24px; margin: 0; padding: 0; list-style: none; }
+.fs-links a { font: 500 16px/1.5 Outfit, sans-serif; color: var(--ink); transition: color .3s ease; }
+.fs-links a:hover { color: #0b7d20; }
+.fs-base { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--line); }
+.fs-base p { margin: 0; font: 500 14px/1.5 Outfit, sans-serif; color: var(--muted); }
+.fs-social { display: flex; gap: 8px; margin-right: -8px; }
+.fs-social a { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; transition: background-color .3s ease, transform .3s ease; }
+.fs-social img { width: 20px; height: 20px; }
+@media (hover: hover) and (pointer: fine) { .fs-social a:hover { background: #ebf9ee; transform: scale(1.02); } }
+@media (max-width: 1100px) {
+    .fs-top { flex-direction: column; align-items: flex-start; gap: 24px; }
+    .fs-links { justify-content: flex-start; }
+}
+@media (max-width: 600px) {
+    .foot-s { margin-top: 64px; padding: 32px 0 24px; }
+    .fs-links { gap: 8px 16px; }
+    .fs-base { flex-direction: column; align-items: flex-start; gap: 12px; }
+    .fs-social { margin-left: -8px; margin-right: 0; }
+}
+
+
+/* Pricing words: the boss picked suggestion 1 "Price tag" (2 Dec, v2/pricing-pass/words/words-sheet-now.jpg). The
+   .pfg-price rules above are no longer used by the markup. */
+/* "Price tag" (2 Dec): the price is a white card swing tag lying on the green, the way the book does.
+   Its shadow is dark and close (a hard contact line plus a short soft one), nudged right and down like the book's pool,
+   so it sits on the desk instead of floating (boss 2 Dec: "the shadow on the bg should be stronger, it should feel like
+   it is actually on the bg"). The punched hole is cut out of the card, so the green and the dot grid show through it.
+   The card is drawn in px per breakpoint, so its hole stays round and every gap stays on the ladder. */
+.pfg-copy { --th: clamp(96px, calc(8.47vw / var(--zf, 1)), 144px); --tn: calc(var(--th) * .625); --tb: calc(var(--th) * .25); } /* 128 px tall at 1512, grows with the headline */
+.tg-hold { margin-top: 48px; filter: drop-shadow(1px 2px 1px rgba(0, 40, 8, .6)) drop-shadow(4px 10px 8px rgba(0, 40, 8, .38)); }
+.tg { position: relative; display: flex; align-items: center; width: calc(var(--th) * 418 / 128); height: var(--th); margin: 0;
+    padding: 0 0 0 24px; box-sizing: border-box; rotate: -4deg; transform-origin: 0 50%; color: #17130F; }
+.tg-card { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.tg-paper { fill: #fff; }
+.tg-ring { fill: none; stroke: var(--yellow); stroke-width: 7; }
+.tg-cord { fill: none; stroke: var(--yellow); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+.tg-price { position: relative; display: flex; align-items: baseline; gap: 12px; }
+.tg-num { font: 800 var(--tn)/.86 Outfit, sans-serif; letter-spacing: -.04em; }
+.pfg .bookw.tg-per { position: relative; margin: 0; font-size: var(--tb); color: #17130F; rotate: -3deg; }
+.pfg .pfg-facts { margin-top: 32px; }
+.pfg .pfg-btn { margin-top: 48px; padding: 0 32px; }
+@media (max-width: 900px) {
+    .pfg-copy { --th: 96px; }
+    .pfg .pfg-btn { padding: 0 32px; }
+}
+
+/* The tag's wave (boss 2 Dec: "add some nice delight wave motion"). It hangs from its ring: the pivot is the punched
+   hole (316,64 of the 418x128 card), so the hole stays put and the card swings under it. When pricing comes into view
+   (build.py 3j adds .swing) it swings in and settles in a few shrinking swings, then keeps a slow sine sway; the cord
+   flexes the other way a beat later. The rest pose is unchanged: turning about the hole instead of the left edge would
+   drop the card by 316 x sin 4deg, so it is lifted by that much (0.172 of its height). Transform only; reduced motion
+   keeps it still */
+.tg { transform-origin: 75.6% 50%; translate: 0 calc(var(--th) * -.172); }
+.tg-cord { transform-box: fill-box; transform-origin: 0% 92%; }
+@media (prefers-reduced-motion: no-preference) {
+    .tg.swing { animation: tg-in 2s linear both, tg-sway 5.2s 2s infinite; }
+    .tg.swing .tg-cord { animation: tg-cord 5.2s 2.4s infinite; }
+}
+@keyframes tg-in { /* from its rest pose (no jump), a nudge, then shrinking swings; the last one runs on through 0 into the sway */
+    0% { transform: rotate(0deg); animation-timing-function: cubic-bezier(.33, .66, .66, 1); }
+    22% { transform: rotate(4deg); animation-timing-function: cubic-bezier(.37, 0, .63, 1); }
+    46% { transform: rotate(-3deg); animation-timing-function: cubic-bezier(.37, 0, .63, 1); }
+    66% { transform: rotate(1.6deg); animation-timing-function: cubic-bezier(.37, 0, .63, 1); }
+    84% { transform: rotate(-.8deg); animation-timing-function: cubic-bezier(.33, 0, .66, .33); }
+    100% { transform: rotate(0deg); }
+}
+@keyframes tg-sway { /* a pendulum: fastest through the middle, easing out at each end */
+    0% { transform: rotate(0deg); animation-timing-function: cubic-bezier(.33, .66, .66, 1); }
+    25% { transform: rotate(1.6deg); animation-timing-function: cubic-bezier(.37, 0, .63, 1); }
+    75% { transform: rotate(-1.6deg); animation-timing-function: cubic-bezier(.33, 0, .66, .33); }
+    100% { transform: rotate(0deg); }
+}
+@keyframes tg-cord {
+    0% { transform: rotate(0deg); animation-timing-function: cubic-bezier(.33, .66, .66, 1); }
+    25% { transform: rotate(-3deg); animation-timing-function: cubic-bezier(.37, 0, .63, 1); }
+    75% { transform: rotate(3deg); animation-timing-function: cubic-bezier(.33, 0, .66, .33); }
+    100% { transform: rotate(0deg); }
+}
+
+/* The pricing book's paper (boss 2 Dec: "too white"). Pure #fff paper glowed against the green and read as a flat panel.
+   Here it is a warm uncoated white that falls off from the window light at the top left, about one step darker than the
+   hero's, with the board edge toned to match. Pricing only; the hero book is unchanged */
+.pfg .flipbook .leaf, .pfg .flipbook .turn .face:not(.cover), .pfg .flipbook .turn.semi .pp {
+    background: linear-gradient(155deg, #f6f3ed 30%, #efebe3 72%, #e7e2d8); }
+.pfg .flipbook .bd { background: linear-gradient(180deg, #f1ead9, #e0d6c0); }
+
+/* Warm white instead of pure white on the green (boss 2 Dec, on the price tag and the "Make your book" button: "why full
+   white"). Both take the lit tone of the book's paper, so the tag, the button and the pages read as one warm white */
+.pfg .tg-paper { fill: #f7f4ee; }
+nav.on-green .btn { background: #f7f4ee; }
+
+/* boss 2 Dec: "when I'm scrolling down no need for nav, scroll up only show". Away on the way down over every section
+   (build.py 3k), back on the way up; the same .32s slide the green sections already used. */
+nav.away { transform: translateY(-100%); }
+
+/* boss 2 Dec on the tag: "change the colour of these yellow and black text; instead of 'a book' put free shipping".
+   Free shipping is hand-lettered on two lines beside the price (one line ran into the ring), so it leaves the tick list.
+   Colour: the tag takes the section's green. Price and lettering in a deep Ente green (#0b7d20, 4.8:1 on the tag
+   paper), ring, cord and underline in the brand green. */
+.pfg .tg-price { align-items: center; }
+.pfg .bookw.tg-per { line-height: .9; color: #0b7d20; }
+.pfg .tg-num { color: #0b7d20; }
+.pfg .tg-ring, .pfg .tg-per path { stroke: #08c225; }
+.pfg .tg-cord { stroke: #0b7d20; } /* the brand green vanished into the section behind it; the deep green reads */
+
+/* Pricing words from Ente's copy deck (Notion, Photobooks > Copy > Pricing), boss 2 Dec: "for copies, refer the photobook
+   in Ente HQ Notion". Section title "Pricing" small over the product title "Layflat photobook"; "$99 (free shipping!)";
+   the four specs. And "put big 99 dollars, and the tag is tied to the 9, showing free shipping": the white $99 is the
+   biggest thing in the block and a small paper tag hangs off its last 9. Geometry is in em of the price, measured off
+   Outfit 800: the 9's counter spans x .19-.39em, .37-.57em above the baseline, its right stroke ends at x .56em, and the
+   baseline sits .8em down a .86 line box, so the knot svgs (1000 units = 1em, 860 tall) line up with the glyph at any
+   size. The back strand (.kb) is drawn under the glyph, the front strand and the loop in the counter (.kf) over it. */
+.pfg-k { margin: 0 0 16px; font: 600 20px/1.2 Outfit, sans-serif; color: #dcf8e1; }
+.pfg-copy { --pf: clamp(96px, calc(9vw / var(--zf, 1)), 152px); }
+.pr { position: relative; margin: 32px 0 calc(.36em + 24px); font: 800 var(--pf)/.86 Outfit, sans-serif; letter-spacing: -.04em; color: #fff; white-space: nowrap; }
+.n9 { position: relative; z-index: 0; display: inline-block; }
+.kn { position: absolute; left: 0; top: 0; width: 1em; height: .86em; overflow: visible; fill: none; stroke: #0b7d20; stroke-width: 22; }
+.kb { z-index: -1; stroke-linecap: round; }
+.kf { z-index: 1; stroke-linecap: butt; }
+/* the hanging part turns about the knot, the point (.6em, .36em) where both strands leave the 9 */
+.pr-hang { position: absolute; left: .6em; top: .36em; z-index: 2; width: 0; height: 0; transform-origin: 0 0; letter-spacing: 0;
+    filter: drop-shadow(1px 2px 1px rgba(0, 40, 8, .5)) drop-shadow(3px 8px 6px rgba(0, 40, 8, .3)); }
+.pr-cord { position: absolute; left: 0; top: 0; width: 1em; height: 1em; overflow: visible; fill: none; stroke: #0b7d20; stroke-width: 22; stroke-linecap: round; }
+/* the tag: 1.62 x .5em, its punched hole at (.117em, .25em) sits on the end of the string, tilted 8deg about the hole */
+.pr-tag { position: absolute; left: calc(.2em - .117em); top: calc(.32em - .25em); width: 1.62em; height: .5em; transform-origin: .117em .25em; rotate: 8deg; }
+.pr-card { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.pr-paper { fill: #f7f4ee; }
+.pr-ring { fill: none; stroke: #08c225; stroke-width: 26; }
+.pr-free { position: absolute; top: 0; bottom: 0; left: 1.3em; right: .4em; display: flex; align-items: center; justify-content: center;
+    font: 400 .2em/1 "Gochi Hand", cursive; color: #0b7d20; } /* 1.3em and .4em of this .2em text = .26 and .08 of the price */
+.pfg .pfg-facts { max-width: 400px; }
+.pfg .pfg-facts li { align-items: flex-start; }
+.pfg .pfg-facts svg { margin-top: .1em; }
+@media (max-width: 900px) { .pfg-copy { --pf: 96px; } }
+/* the tag moves like a tag on a string: when pricing comes into view (build.py 3j adds .swing) a nudge from rest, a few
+   shrinking swings about the knot, then a slow sway. It starts from its rest pose, so nothing jumps; reduced motion keeps it still */
+@media (prefers-reduced-motion: no-preference) {
+    .pr-hang.swing { animation: pr-in 2.6s both, pr-sway 6s 2.6s infinite; }
+}
+@keyframes pr-in {
+    0% { rotate: 0deg; animation-timing-function: cubic-bezier(.2, .6, .4, 1); }
+    14% { rotate: -16deg; animation-timing-function: cubic-bezier(.45, 0, .55, 1); }
+    38% { rotate: 10deg; animation-timing-function: cubic-bezier(.45, 0, .55, 1); }
+    56% { rotate: -6deg; animation-timing-function: cubic-bezier(.45, 0, .55, 1); }
+    72% { rotate: 3deg; animation-timing-function: cubic-bezier(.45, 0, .55, 1); }
+    86% { rotate: -1.2deg; animation-timing-function: cubic-bezier(.45, 0, .55, 1); }
+    100% { rotate: 0deg; }
+}
+@keyframes pr-sway {
+    0% { rotate: 0deg; animation-timing-function: cubic-bezier(.37, 0, .63, 1); }
+    25% { rotate: 1.6deg; animation-timing-function: cubic-bezier(.37, 0, .63, 1); }
+    75% { rotate: -1.6deg; animation-timing-function: cubic-bezier(.37, 0, .63, 1); }
+    100% { rotate: 0deg; }
+}
+
+/* boss 2 Dec, on the first tie (through the 9's counter): "tie on bottom of the 9". The 9's foot is a slanted bar,
+   measured off Outfit 800: its left edge runs x .095em + .74y, its right edge .292em + .69y (y above the baseline).
+   The loop goes round it at about .1em up: the front strand (.kf, over the glyph) crosses the face square to the bar,
+   the back strand (.kb, under the glyph) shows only where it comes out past the lower edge, and both meet .03em below
+   the baseline, the knot (.368em, .83em) the tag swings from. The tag hangs straight down under the 9, so the gap to the
+   specs grows by the tag's drop. */
+.pr-hang { left: .368em; top: .83em; }
+.pr-tag { left: calc(.05em - .117em); top: calc(.22em - .25em); rotate: 10deg; }
+.pr { margin-bottom: calc(.72em + 24px); }
+.kf { stroke-linecap: round; }
+
+/* Copy deck (build.py 5e). The photos section opens with the deck's line instead of "Books people made": a statement,
+   so a little smaller than the other section titles and held to a readable measure. */
+.voices .v-lead { max-width: 24em; font-size: clamp(28px, calc(2.8vw / var(--zf, 1)), 40px); line-height: 1.15; text-wrap: balance; }
+/* the hero's new line, "Your favorite moments, in a photobook.", is longer than "Your memories deserve a book": on a phone
+   it wraps on its own (the forced breaks were for the old four lines) at a size that keeps "favorite" whole */
+@media (max-width: 600px) {
+    html:not(.anim) .opener .hero h1 { font-size: 12.5vw; }
+    html:not(.anim) .opener .hero h1 .ln:first-child > .w:last-child,
+    html:not(.anim) .opener .hero h1 .ln:last-child > .w:first-child { display: inline-block; }
+}
+
+/* the deck's hero line needs about 12 of its own em for "Your favorite moments," (1025 px at 1512), so the words column
+   widens from 860 to 1200 px on desktop and the headline keeps its two lines. The full stop is hand-lettered with
+   "photobook" so it sits on the word, not on the end of its underline (an Outfit stop there read as a comma). */
+@media (min-width: 901px) { .opener .hero .copy { width: min(1200px, calc(100% - 48px)); } }
+
+/* Pricing, the boss's Figma frame 1597882081 (2 Dec, "let's try this version for pricing"). White page; a green panel
+   (1280 wide at 1512, 96 px corners) with the words; the open Goa book centred and pulled up over the panel's foot so
+   about half of it lies on the green; the specs on the white below. Sizes come off the panel width (container units),
+   so the book keeps its place on the panel at every width: the book is .91 of the panel, and .55 of its height overlaps. */
+.pricing.pfp { container-type: inline-size; padding: 48px 0 96px; background: #fff; }
+.pfp-in { --g: clamp(16px, 7.7cqw, 116px); --pw: min(1280px, calc(100cqw - 2 * var(--g))); --pp: calc(var(--pw) * .455); --ov: calc(var(--pp) * .55);
+    --pf: clamp(88px, 8cqw, 120px); display: flex; flex-direction: column; align-items: center; }
+.pfp-panel { position: relative; box-sizing: border-box; width: var(--pw); padding: 56px 32px calc(var(--ov) + var(--pf) * .66 + 24px);
+    border-radius: 96px; background: #08c225; text-align: center; color: #fff; }
+.pfp-k { margin: 0 0 12px; font: 600 20px/1.2 Outfit, sans-serif; color: #dcf8e1; }
+.pfp-h { margin: 0; font: 800 clamp(40px, 4.8cqw, 72px)/.95 Outfit, sans-serif; letter-spacing: -.03em; color: #fff; }
+.pfp .pr { display: inline-block; margin: 24px 0 0; font-size: var(--pf); text-align: left; }
+.pfp-book { position: relative; z-index: 1; width: calc(var(--pp) * 2); margin-top: calc(-1 * var(--ov)); }
+/* (the pricing book's own paper, boards and shadows are gone: it is the hero's book now, build.py 3p) */
+.pfp-facts { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px 32px; margin: 48px 0 0; padding: 0 var(--g); list-style: none; }
+.pfp-facts li { display: flex; align-items: center; gap: 8px; font: 600 18px/1.3 Outfit, sans-serif; color: var(--ink); }
+.pfp-facts svg { flex: none; width: 1.1em; height: 1.1em; fill: none; stroke: #08c225; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+@media (max-width: 900px) {
+    .pfp-in { --g: 16px; --pp: calc(var(--pw) * .47); --pf: 88px; }
+    .pfp-panel { padding: 48px 24px calc(var(--ov) + var(--pf) * .66 + 24px); border-radius: 48px; }
+    .pfp-facts { flex-direction: column; align-items: flex-start; gap: 12px; margin: 40px 0 0; padding: 0 24px; }
+    .pfp-facts li { align-items: flex-start; }
+    .pfp-facts svg { margin-top: .1em; }
+}
+/* on a phone the tag would run past the panel's right edge (centred $99 + a tag hanging right): the pair moves left */
+@media (max-width: 600px) { .pfp .pr { translate: -.5em 0; } }
+
+/* Boss 2 Dec on the centred stack: "bad, and this [the specs on the white] should come in the green". The words are
+   two columns in the green, held to the book's edges (the book is .91 of the panel, so the panel's side padding is the
+   other .045): the name and the four specs on the left, the $99 with its tag on the right. The columns meet at the
+   bottom, so the last specs line sits level with the foot of the tag. pfp-pleft puts the price on the left. */
+.pfp-split .pfp-panel, .pfp-pleft .pfp-panel { display: grid; grid-template-columns: 1fr auto; column-gap: 48px; align-items: end;
+    padding: 64px calc(var(--pw) * .045) calc(var(--ov) + 48px); text-align: left; }
+.pfp-split .pfp-k, .pfp-pleft .pfp-k { margin-bottom: 12px; }
+.pfp-split .pfp-h, .pfp-pleft .pfp-h { font-size: clamp(40px, 4.2cqw, 64px); }
+.pfp-panel .pfp-facts { display: grid; grid-template-columns: auto auto; justify-content: start; gap: 12px 32px; margin: 24px 0 0; padding: 0; }
+.pfp-panel .pfp-facts li { align-items: flex-start; color: #fff; font: 600 18px/1.3 Outfit, sans-serif; }
+.pfp-panel .pfp-facts svg { stroke: #fff; margin-top: .1em; }
+.pfp-r { padding: 0 1.35em calc(var(--pf) * .64) 0; font-size: var(--pf); line-height: 0; } /* room for the tag that hangs off the 9 */
+.pfp-r .pr { margin: 0; }
+.pfp-pleft .pfp-panel { grid-template-columns: auto 1fr; }
+.pfp-pleft .pfp-r { order: -1; }
+.pfp-split, .pfp-pleft { --pf: clamp(88px, 9cqw, 136px); }
+.pfp-split .pfp-in, .pfp-pleft .pfp-in { --pf: clamp(88px, 9cqw, 136px); }
+@media (max-width: 900px) {
+    .pfp-split .pfp-panel, .pfp-pleft .pfp-panel { grid-template-columns: 1fr; row-gap: 24px; padding: 48px 24px calc(var(--ov) + 40px); }
+    .pfp-pleft .pfp-r { order: 0; }
+    .pfp-r { padding-right: 0; justify-self: start; }
+    .pfp-panel .pfp-facts { grid-template-columns: 1fr; }
+    .pfp-split .pfp-in, .pfp-pleft .pfp-in { --pf: 88px; }
+}
+@media (max-width: 600px) { .pfp .pr { translate: none; } }
+/* on a phone and tablet the two columns become one, in reading order: the name, the price with its tag, the specs */
+@media (max-width: 900px) {
+    .pfp-split .pfp-panel, .pfp-pleft .pfp-panel { row-gap: 0; }
+    .pfp-split .pfp-l, .pfp-pleft .pfp-l { display: contents; }
+    .pfp-panel .pfp-k { order: 1; } .pfp-panel .pfp-h { order: 2; } .pfp-panel .pfp-r { order: 3; margin-top: 24px; } .pfp-panel .pfp-facts { order: 4; }
+}
+
+/* Boss 2 Dec, "fix" after the 7/10 review (book photos left as they are):
+   1. The tops line up. The $99 used to hang from the bottom of the columns and stood 45 px above "Pricing"; now both
+      columns start together and the price is nudged so the top of its 9s meets the cap top of "Pricing" (Outfit: the
+      9 tops out .08em under a .86 line box, the 20 px label's caps 5.4 px under its 24 px line).
+   2. The book has depth: the hero book's curve at the spine (the :is() lists above now include .pfp). (Its own deeper
+      shadow and pool went with the swap to the hero's book, build.py 3p: it carries the hero's shadow now.)
+   3. The small words are readable: white on this green is 2.4:1, fine for the 64 px name and the price, not for 18 px
+      specs. "Pricing" and the specs are in a deep Ente green (#0a3d14, 5.2:1 on #08c225); the name and price stay white.
+   4. The tag hangs closer to the 9 (its hole .16em under the knot, was .22em) on a slightly heavier string. */
+.pfp-split .pfp-panel, .pfp-pleft .pfp-panel { align-items: start; }
+.pfp-r { display: flex; margin-top: calc(5.4px - .08em); padding-bottom: calc(var(--pf) * .58); }
+.pfp-panel .pfp-k { color: #0a3d14; }
+.pfp-panel .pfp-facts li { color: #0a3d14; }
+.pfp-panel .pfp-facts svg { stroke: #0a3d14; }
+.pr-tag { top: calc(.16em - .25em); }
+.kn, .pr-cord { stroke-width: 26; }
+@media (max-width: 900px) { .pfp-r { margin-top: 24px; } }
+/* boss 2 Dec: "put yellow colour tag". The tag is the page's own yellow (the hero's underline swash, --yellow #f2c14e);
+   its words take the specs' deep green (#0a3d14, 7:1 on the yellow), the ring stays brand green, the string deep green. */
+.pr-paper { fill: var(--yellow); }
+.pr-free { color: #0a3d14; }
+
+/* boss 2 Dec, "give the Ducky yellow and black text": the tag is the Ducky's own yellow (#fed500, his body in
+   photobook-duck.png) and the lettering his outline black (#212022), 11.4:1 */
+.pr-paper { fill: #fed500; }
+.pr-free { color: #212022; }
+
+/* boss 2 Dec: "increase the green left and right". The green panel runs wider than the book on both sides (up to
+   1440px, 48px from the page edge); the book keeps the size it had (--bw, the old panel width it is sized from) and the
+   words stay lined up with its edges. Phones are unchanged. */
+.pfp-in { --g2: clamp(16px, 3.2cqw, 48px); --bw: min(1280px, calc(100cqw - 2 * var(--g))); --pw: min(1440px, calc(100cqw - 2 * var(--g2))); --pp: calc(var(--bw) * .455); }
+@media (min-width: 901px) { .pfp-split .pfp-panel, .pfp-pleft .pfp-panel { padding-top: 96px; /* boss: "a little top padding also increase" (was 64) */ padding-left: calc((var(--pw) - 2 * var(--pp)) / 2); padding-right: calc((var(--pw) - 2 * var(--pp)) / 2); } }
+@media (max-width: 900px) { .pfp-in { --g2: 16px; --pp: calc(var(--pw) * .47); } }
+
+/* boss 2 Dec on the hero's "photobook.": "too tilted", "no underline" (build.py 5e), then on the yellow try "white only,
+   no tilt". The word is white like the rest of the headline and sits level. */
+.opener .bookw { color: #fff; rotate: 0deg; }
+
+/* boss 2 Dec: "sorry, put this on top circle". The tag is tied through the 9's top circle instead of round its foot
+   (pricing.html: the front strand crosses the bowl's right stroke into the hole, the back strand turns inside the hole
+   and goes out behind the stroke); the tie point is just right of the bowl, so the tag hangs beside the 9. */
+.pr-hang { left: .61em; top: .41em; }
+
+/* boss 2 Dec on the gap between the hero and "Because some memories...": "this spacing is bad". The section had 128px
+   above the line and 128px under the photos (+48px before the pricing panel) against 48px from the line to the photos;
+   now 96px top and bottom on desktop, 64px on phones, the 48px (32px on phones) line-to-photos gap kept. */
+.voices { padding-top: 96px; padding-bottom: 96px; }
+@media (max-width: 900px) { .voices { padding-top: 64px; padding-bottom: 64px; } }
+
+/* boss 2 Dec: "pattern on these green box", the Ente FX · Pattern doodle from Figma (ENTE VISUAL DESIGN 33334:57908).
+   img/fx-pattern.svg is that drawing as a 2x2 mirror tile, so it repeats with no seam. Drawn tone-on-tone: black lines at
+   a low opacity read as a slightly deeper green; behind the panel's words, never over them. */
+.pfp-panel { isolation: isolate; }
+.pfp-panel::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+  background: url(img/fx-pattern.svg) 0 0 / 1120px auto repeat; opacity: var(--pat-o, .04); } /* boss: "reduce opacity" (was .1) */
+@media (max-width: 900px) { .pfp-panel::before { background-size: 720px auto; } }
+
+/* boss 2 Dec, on the hero book's turning page swinging down close to the foot of the green: "increase some bottom
+   padding in hero" (48 -> 96 px under the book on laptops) */
+@media (min-width: 901px) { .opener .bookrun { padding-bottom: 96px; } }
+
+/* ---- parts/closing-green.css ---- */
+/* The closing section and the footer row on the brand green (boss 3 Dec, "make this whole section green bg", then
+   on the footer row: "green bg"). Same green, pattern and colours as the pricing panel: white heading, deep green
+   line under it, the cream button. The shelf photo is cut off its white wall (img/book/shelf-cut.webp), so it sits on
+   the green with its own shadows, no blend mode. In the footer row the handwritten "photobook" turns white (green on
+   green would vanish) and a faint white hairline parts it from the shelf. */
+footer.closing { position: relative; isolation: isolate; background: #08c225; border-top: 0; padding-top: 0; }
+footer.closing::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    background: url(img/fx-pattern-white.svg) 0 0 / 720px auto repeat; opacity: .014; } /* boss 3 Dec "reduce the pattern opacity here": about half of the pricing panel's (.026 there) */
+.closing > .wrap { padding-top: 96px; padding-bottom: 96px; }
+.closing-copy h2 { color: #fff; }
+.closing-copy .sub { color: #0a3d14; }
+.closing-copy .btn { background: #f7f4ee; color: #17130f; }
+.closing-art .shelf { mix-blend-mode: normal; }
+.closing .foot-s { margin-top: 0; border-top: 1px solid rgba(255, 255, 255, .12); } /* boss 3 Dec: "white line divider, opacity reduce" (.22), then again "reduce opacity" (.12) */
+.closing .foot-s .brand span { color: #fff; }
+.closing .fs-links a { color: #0a3d14; }
+@media (hover: hover) and (pointer: fine) {
+    .closing-copy .btn:hover { background: #fff; color: #17130f; }
+    .closing .fs-links a:hover { color: #fff; }
+}
+@media (max-width: 900px) { .closing > .wrap { padding-top: 64px; padding-bottom: 64px; } }
+.closing-copy .bookw { rotate: 0deg; color: #fff; } /* boss 3 Dec "this also use gochi hand": "together" in Gochi Hand like the hero's "book", sitting level as it does there */
+.closing-copy .sub { max-width: 24em; margin-top: 24px; font: 500 20px/1.4 Outfit, sans-serif; text-wrap: balance; color: #fff; } /* and white, not the near-black green (boss 3 Dec "problem is this black", said of the same dark green on the pricing specs) */ /* boss 3 Dec "bad" on this line: it was the only Inter on the green, light and loose; now Outfit like the heading, the price and the specs */
+@media (max-width: 600px) { .closing-copy .sub { font-size: 18px; } }
+
+/* ---- parts/hero-fit.css ---- */
+/* Hero, scroll to fit (boss 2 Dec: "we do the prev effect only, scroll to fit ... four photos coming and fitting the book,
+   not three, and while scroll all 4 should strike at same time ... behind the book some colors glimmers, shimmers, star
+   effects ... like magical book"). Script: parts/hero-fit.js (build.py 3p). Desktop only: html.fit is set in the head
+   from 901 px up without reduced motion; phones and reduced motion keep the plain reading book, untouched.
+   The runway comes back (the live page's numbers): the book pins in the middle of the screen while the four prints fly
+   into the empty frames of its first spread. The book is the reading book itself (.hflip), so after the strike it simply
+   carries on turning its pages: nothing is swapped in under the photos. */
+.opener .fitp, .opener .fitfx { display: none; }
+@media (min-width: 901px) {
+    html.fit .opener { --run: 640px; --pinh: calc(var(--pg) + 96px); }
+    html.fit .opener .bookrun { height: calc(var(--pinh) + var(--run)); }
+    html.fit .opener .bookpin { position: sticky; top: calc((var(--sv) - var(--pinh)) / 2); height: var(--pinh); }
+    html.fit .opener .hflip { position: relative; }
+    /* the empty frames waiting on the first spread (the live page's empty slot), and its caption printed once all four are in */
+    html.fit .opener .hflip.wait > .spread > .leaf > .ph { background: linear-gradient(135deg, #f8f7f4, #f1efea); }
+    html.fit .opener .hflip.wait > .spread > .leaf > .ph > img { visibility: hidden; }
+    /* the book's photos coming up under the prints before they go (and fading out of the frames when the prints go back
+       to the desk without a peel), so no edge of a photo changes in one frame */
+    html.fit .opener .hflip.wait.reveal > .spread > .leaf > .ph > img { visibility: visible; opacity: var(--rv, 0); }
+    html.fit .opener .hflip > .spread > .leaf > .lcap { transition: opacity .6s cubic-bezier(.23, 1, .32, 1), translate .6s cubic-bezier(.23, 1, .32, 1); }
+    html.fit .opener .hflip.nocap > .spread > .leaf > .lcap { opacity: 0; translate: 0 4px; }
+    /* the prints: each box is its frame in the book; the script moves it out to the desk and back */
+    .opener .fitp { position: absolute; inset: 0; z-index: 4; pointer-events: none; perspective: 1600px; }
+    html.fit .opener .fitp, html.fit .opener .fitfx { display: block; }
+    .opener .fp { position: absolute; display: block; transform-origin: 0 0; opacity: 0; --b: 0px; --ir: 0px; --c: 0px; will-change: transform; }
+    .opener .fp .stk { display: block; overflow: hidden; }
+    .opener .fp .stk img { object-fit: cover; max-width: none; }
+    /* the light behind the book: one canvas under the spread, the book plus a margin all round */
+    .opener .fitfx { position: absolute; inset: calc(var(--pg) * -.62); pointer-events: none; }
+    .opener .fitfx canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+}
+
+/* ---- parts/parallax.css ---- */
+/* Scroll depth lives on the photo or demo wrapper, clear of its own animation. */
+.parallax-shift { translate: 0 var(--parallax-y, 0px); }
+@media (max-width: 599px), (prefers-reduced-motion: reduce) {
+  .parallax-shift { translate: 0 0 !important; }
+}
+
+/* ---- parts/pattern-hover.css ---- */
+/* boss 2 Dec, "HOVER EFFECT ... ASK H1 HE ADDED IN ENTE.COM WEBSITE SAME EFFECT" / "pattern effect?" / "this is not the
+   effect" (on a dark zoomed lens): H1's product-card doodle hover from ente.com, the green Photos card
+   (new-landing/cards.js + intro.css 131-181), on the green pricing panel's FX doodle. Same numbers as H1's card:
+   white doodles at .22 on the green, shown at .32 of that everywhere and at full strength inside a soft 240px light
+   that follows the cursor; the doodles drift up to 8px toward it. No zoom. Drift is done with background-position so
+   the layer keeps the panel's own rounded box (the panel cannot clip: the price tag hangs off the 9).
+   Script: parts/pattern-hover.js, put on the page by build.py step 3h. */
+@property --spot { syntax: '<number>'; inherits: true; initial-value: .32; }
+.pfp-panel::before {
+  background: url(img/fx-pattern-white.svg) var(--dx, 0px) var(--dy, 0px) / 1120px auto repeat;
+  opacity: .08; --spot: .32; /* boss: "reduce the pattern opacity lil more" (.22, H1's Photos card value, -> .14), then "reduce the pattern opacity more" (-> .08) */
+  -webkit-mask-image: radial-gradient(240px circle at var(--mx, 50%) var(--my, 50%), rgba(0, 0, 0, var(--spot)), rgba(0, 0, 0, .32));
+          mask-image: radial-gradient(240px circle at var(--mx, 50%) var(--my, 50%), rgba(0, 0, 0, var(--spot)), rgba(0, 0, 0, .32));
+  transition: --spot .45s cubic-bezier(.22, 1, .36, 1);
+}
+@media (max-width: 900px) { .pfp-panel::before { background-size: 720px auto; } }
+@media (hover: hover) and (pointer: fine) { .pfp-panel:hover::before { --spot: 1; } }
+
+/* ---- parts/pricing-booklow.css ---- */
+/* boss 2 Dec on the pricing book: "MOVE THE BOOK LIL BELOW". The book drops 48 px on laptops (32 px on phones and
+   tablets) for more air between the last spec line and the book's top edge. The green panel's foot grows by the same
+   amount, so the book still overlaps the panel's foot by the same --ov and the words in the panel stay where they were
+   (v2.css had ov + 48px and ov + 40px). Absolute values, so setting them twice changes nothing. */
+.pfp-split .pfp-panel, .pfp-pleft .pfp-panel { padding-bottom: calc(var(--ov) + 96px); }
+@media (max-width: 900px) { .pfp-split .pfp-panel, .pfp-pleft .pfp-panel { padding-bottom: calc(var(--ov) + 72px); } }
+
+/* ---- parts/pricing-price.css ---- */
+/* boss 2 Dec, on the $99 with its free shipping tag: "make this bigger". Desktop only: the price and its tag both size off
+   --pf (136 -> 168px at 1512, about 24% bigger); the phone keeps 88px, the widest that fits beside the tag at 375. */
+@media (min-width: 901px) {
+  .pfp-split, .pfp-pleft, .pfp-split .pfp-in, .pfp-pleft .pfp-in { --pf: clamp(112px, 12.2cqw, 184px); } /* boss 2 Dec: "make lil bigger" (168 -> 184 at 1512) */
+}
+/* the bigger price takes width from the words' column; the two spec rows sit below the price, so they keep one line each
+   and may run on under it rather than wrap "(190gsm)" onto a line of its own */
+@media (min-width: 901px) {
+  .pfp-split .pfp-l { min-width: 0; }
+  .pfp-split .pfp-facts { width: max-content; }
+}
+/* boss 2 Dec, on the bigger $99: "bring right". It grew leftward into the words; the price and its tag now slide right
+   until the tag's tip is 48px from the green's edge (the panel's side padding, less the 48px, less the tag's .293em
+   reach past the price column). Laptop and up only. */
+@media (min-width: 901px) {
+  .pfp-split .pfp-r { translate: calc((var(--pw) - 2 * var(--pp)) / 2 + min(39px, .232em) - .293em) .262em; } /* tag tip stays 39px past the green at 1512 */ /* boss's mover 2 Dec: +87 / +44 at 1512, the tag's tip .232em past the green */
+}
+
+/* boss 2 Dec, from the pricing card mover at 1512: specs +7 right and
+   +22 down, the book 35px higher over the green (the green keeps its height), the $99 + tag above. Laptop and up. */
+@media (min-width: 901px) {
+  .pfp-split .pfp-facts { margin-left: 0; margin-top: 32px; } /* boss 3 Dec on this block: "this spacing fix". The +7 put the
+     specs off the line "Pricing", the name and the button start on, and 46 under the name against 32 above the button read
+     as two different gaps; now the specs start on that line, 32 under the name and 32 over the button (was 7 / 46) */
+  @media (max-width: 1023px) { .pfp-split .pfp-facts { margin-top: 48px; } } /* narrow laptops: the paper line runs on under
+     the swinging tag, and 32 put it 10px under the tag at 941-951; 48 keeps them apart */
+  .pfp-split .pfp-book { margin-top: calc(-1 * var(--ov) - 35px); }
+}
+/* boss 2 Dec: "we need get photo book button as well": the page's own button, in the deck's words, under the specs */
+.pfp-panel .pfp-cta { margin-top: 32px; background: #f7f4ee; color: rgb(23, 19, 15); } /* the nav button on green: cream with its near-black text */
+@media (max-width: 900px) { .pfp-panel .pfp-cta { order: 5; justify-self: start; margin-top: 32px; } }
+/* below 1440 the bigger, lower price ran into the second spec row ("(190gsm)" under the $ at 1280): there it keeps the
+   earlier size and drops less, so the words and the price never touch */
+@media (min-width: 901px) and (max-width: 1439px) {
+  .pfp-split, .pfp-pleft, .pfp-split .pfp-in, .pfp-pleft .pfp-in { --pf: clamp(104px, 11.2cqw, 168px); }
+  .pfp-split .pfp-r { translate: calc((var(--pw) - 2 * var(--pp)) / 2 + min(39px, .232em) - .293em) 0; }
+}
+/* boss 2 Dec, on "Pricing" and the specs: "instead of using black use dark green". #0a3d14 read as black on the green;
+   #004810 is the greenest dark green that still reads at 4.5:1 on #08c225 (4.53:1; 9.9:1 on the cream button) */
+.pfp-panel .pfp-k, .pfp-panel .pfp-facts li, .pfp-panel .pfp-cta { color: #004810; }
+.pfp-panel .pfp-facts svg { stroke: #004810; }
+/* boss 3 Dec on the specs, "problem is this black": the dark green still read as black. White, like the price and the
+   name above it. (Lower contrast on #08c225 than the dark green, the boss's call; the button keeps its dark text on cream.) */
+.pfp-panel .pfp-facts li { color: #fff; }
+.pfp-panel .pfp-facts svg { stroke: #fff; }
+/* boss 3 Dec, his pick of the four colour schemes (price-color-3): $99 and the specs white, "Layflat photobook" in the deep green */
+#pricing .pfp-panel .pfp-h { color: #004810; }
+
+/* ---- parts/pricing-reader.css ---- */
+/* The pricing book is the hero's reading book (boss 2 Dec: "JUST SWAP THE PRICING BOOK WITH THE HERO BOOK, RIGHT";
+   build.py 3i and 3p): the hero's markup, its CSS and its script, sized to the pricing slot (v2.css .pfp-book).
+   Depth of the turn: 6 page widths, read again at every turn (build.py 3l). The swell of a page lifting past the book
+   is half a page width over (depth - 1 page width), so 6 gives at most a tenth of the page's height, the same share at
+   every screen size. The hero's 1800px is 3.8 of its 471 px pages at 1512x771 (18%); at that share the pricing book's
+   lifting page crossed the "Make your photobook" button above it as it landed (23 px into it at 1512, 36 px at 1920),
+   and the boss had called 23.6% "page flip is bad". At a tenth it stays about 15 px under the button at every laptop
+   size. (The earlier parts/pricing-book.css, a page block and boards of its own, is retired.) */
+.pfp-book { --turnp: 6; }
+
+/* The boards, the page block and the book's shadow are the hero's in px. A smaller pricing book (a 168 px page on a
+   390 phone, against the hero's 381) draws them scaled by its page over the hero's phone page, so its 12 px cream foot
+   becomes 5 px and reads as it does under the hero's page; from a 381 px page up (every laptop) they stay at 1 px
+   (--bu, the unit build.py 3l gives the page block's lines). */
+.pfp-book { --bu: min(1px, calc(var(--pp) / 381)); }
+.pfp-book .bd { top: calc(-4 * var(--bu)); bottom: calc(-1 * var(--bu) * max(var(--nl), var(--nr)) - 5 * var(--bu)); border-radius: calc(3 * var(--bu)); }
+.pfp-book .bd.l { left: calc(-1 * var(--bu) * var(--nl) - 5 * var(--bu)); border-radius: calc(3 * var(--bu)) 0 0 calc(3 * var(--bu)); }
+.pfp-book .bd.r { right: calc(-1 * var(--bu) * var(--nr) - 5 * var(--bu)); border-radius: 0 calc(3 * var(--bu)) calc(3 * var(--bu)) 0; }
+.pfp-book .spread { filter: drop-shadow(0 calc(24 * var(--bu)) calc(32 * var(--bu)) rgba(0, 0, 0, .16)) drop-shadow(0 var(--bu) var(--bu) rgba(0, 0, 0, .1)); }
+
+/* The reading book's turn shadows keep to the page's outline, in both books (build.py 3q; boss 2 Dec, spine-top close-up
+   mid-turn: "page flip is fucked up"). The open pages dip into the gutter over their inner 16% (v2.css "A little
+   curvature"); the shadow a turning page throws on the page under it, and the turning page's own shade, were plain
+   rectangles, so above the dip they lay over the board as a grey wedge. Each shadow now sits in a wrapper with its
+   page's outline (the same polygons as the pages), and each piece of the turning page carries its shade across the
+   whole page the way it carries its paper (the offsets of build.py semiLeaf, SEG .08 / .84 / .08), cut to the same
+   outline as that paper. Nothing else about the shade changes. */
+:is(.opener, .pfg, .pfp) .flipbook .castclip { position: absolute; top: 0; bottom: 0; width: 50%; z-index: 1; pointer-events: none; }
+:is(.opener, .pfg, .pfp) .flipbook .castclip.l { left: 0; clip-path: polygon(-3px 0, 84% 0%, 86% 0.017%, 88% 0.069%, 90% 0.155%, 92% 0.275%, 94% 0.43%, 96% 0.619%, 98% 0.842%, 100% 1.1%, 100% calc(100% + 3px - 1 * (1.1% + 3px)), 98% calc(100% + 3px - 0.766 * (1.1% + 3px)), 96% calc(100% + 3px - 0.562 * (1.1% + 3px)), 94% calc(100% + 3px - 0.391 * (1.1% + 3px)), 92% calc(100% + 3px - 0.25 * (1.1% + 3px)), 90% calc(100% + 3px - 0.141 * (1.1% + 3px)), 88% calc(100% + 3px - 0.062 * (1.1% + 3px)), 86% calc(100% + 3px - 0.016 * (1.1% + 3px)), 84% calc(100% + 3px - 0 * (1.1% + 3px)), -3px calc(100% + 3px)); }
+:is(.opener, .pfg, .pfp) .flipbook .castclip.r { right: 0; clip-path: polygon(0% 1.1%, 2% 0.842%, 4% 0.619%, 6% 0.43%, 8% 0.275%, 10% 0.155%, 12% 0.069%, 14% 0.017%, 16% 0%, calc(100% + 3px) 0, calc(100% + 3px) calc(100% + 3px), 16% calc(100% + 3px - 0 * (1.1% + 3px)), 14% calc(100% + 3px - 0.016 * (1.1% + 3px)), 12% calc(100% + 3px - 0.062 * (1.1% + 3px)), 10% calc(100% + 3px - 0.141 * (1.1% + 3px)), 8% calc(100% + 3px - 0.25 * (1.1% + 3px)), 6% calc(100% + 3px - 0.391 * (1.1% + 3px)), 4% calc(100% + 3px - 0.562 * (1.1% + 3px)), 2% calc(100% + 3px - 0.766 * (1.1% + 3px)), 0% calc(100% + 3px - 1 * (1.1% + 3px))); }
+:is(.opener, .pfg, .pfp) .flipbook .castclip .cast { left: 0; right: 0; width: 100%; }
+:is(.opener, .pfg, .pfp) .flipbook .turn.semi .sg.s0 > .fc.f > .sh { left: calc((100% - 2px) * 0.000000 + 1px); right: auto; width: calc((100% - 2px) / 0.08); }
+:is(.opener, .pfg, .pfp) .flipbook .turn.semi .sg.s0 > .fc.b > .sh { left: calc((100% - 2px) * -11.500000 + 1px); right: auto; width: calc((100% - 2px) / 0.08); }
+:is(.opener, .pfg, .pfp) .flipbook .turn.semi .sg.s0 > .sg.s1 > .fc.f > .sh { left: calc((100% - 2px) * -0.095238 + 1px); right: auto; width: calc((100% - 2px) / 0.84); }
+:is(.opener, .pfg, .pfp) .flipbook .turn.semi .sg.s0 > .sg.s1 > .fc.b > .sh { left: calc((100% - 2px) * -0.095238 + 1px); right: auto; width: calc((100% - 2px) / 0.84); }
+:is(.opener, .pfg, .pfp) .flipbook .turn.semi .sg.s0 > .sg.s1 > .sg.s2 > .fc.f > .sh { left: calc((100% - 2px) * -11.500000 + 1px); right: auto; width: calc((100% - 2px) / 0.08); }
+:is(.opener, .pfg, .pfp) .flipbook .turn.semi .sg.s0 > .sg.s1 > .sg.s2 > .fc.b > .sh { left: calc((100% - 2px) * -0.000000 + 1px); right: auto; width: calc((100% - 2px) / 0.08); }
+:is(.opener, .pfg, .pfp) .flipbook .turn.semi .fc.f > .sh { clip-path: polygon(0% 1.1%, 2% 0.842%, 4% 0.619%, 6% 0.43%, 8% 0.275%, 10% 0.155%, 12% 0.069%, 14% 0.017%, 16% 0%, calc(100% + 3px) 0, calc(100% + 3px) calc(100% + 3px), 16% calc(100% + 3px - 0 * (1.1% + 3px)), 14% calc(100% + 3px - 0.016 * (1.1% + 3px)), 12% calc(100% + 3px - 0.062 * (1.1% + 3px)), 10% calc(100% + 3px - 0.141 * (1.1% + 3px)), 8% calc(100% + 3px - 0.25 * (1.1% + 3px)), 6% calc(100% + 3px - 0.391 * (1.1% + 3px)), 4% calc(100% + 3px - 0.562 * (1.1% + 3px)), 2% calc(100% + 3px - 0.766 * (1.1% + 3px)), 0% calc(100% + 3px - 1 * (1.1% + 3px))); }
+:is(.opener, .pfg, .pfp) .flipbook .turn.semi .fc.b > .sh { clip-path: polygon(-3px 0, 84% 0%, 86% 0.017%, 88% 0.069%, 90% 0.155%, 92% 0.275%, 94% 0.43%, 96% 0.619%, 98% 0.842%, 100% 1.1%, 100% calc(100% + 3px - 1 * (1.1% + 3px)), 98% calc(100% + 3px - 0.766 * (1.1% + 3px)), 96% calc(100% + 3px - 0.562 * (1.1% + 3px)), 94% calc(100% + 3px - 0.391 * (1.1% + 3px)), 92% calc(100% + 3px - 0.25 * (1.1% + 3px)), 90% calc(100% + 3px - 0.141 * (1.1% + 3px)), 88% calc(100% + 3px - 0.062 * (1.1% + 3px)), 86% calc(100% + 3px - 0.016 * (1.1% + 3px)), 84% calc(100% + 3px - 0 * (1.1% + 3px)), -3px calc(100% + 3px)); }
+
+/* ---- parts/s1-start.css ---- */
+/* boss 2 Dec, on How it works step 1: "always start with this frame" (the link half typed, albums.ente.io/p, with the
+   You cursor under the box, no prints yet). The card's 7 s loop is held on that moment (1.22 s in) until the card is
+   on screen, then plays on from there; parts/s1-start.js adds .s1-go. Reduced motion keeps its still state. */
+.s1 .typed, .s1 .go, .s1 .cur { animation-delay: -1.22s; }
+.s1 .tile { animation-delay: calc(var(--i) * 70ms - 1.42s); }
+.s1:not(.s1-go) .typed, .s1:not(.s1-go) .go, .s1:not(.s1-go) .cur, .s1:not(.s1-go) .tile { animation-play-state: paused; }
+
+/* ---- parts/s3-flip.css ---- */
+/* How it works, card 3: the layflat page turn (script parts/s3-flip.js; boss 2 Dec: "put an agent to improve page
+   flip"). The card keeps its look: ivory boards, the page block under the spine, the photos, flat, no tilt, the book
+   running off the card's right edge. What changes is the turning page and its light and shadow.
+   The depth is in the turning page's own transform (12 page widths, centred on the spine), not on the stage (1400px
+   from a point left of the spine, which made the page swell lopsided past the book). The book is a flat layer, so the
+   turning page is drawn over the still pages instead of cutting into them where they meet. */
+.s3 .stage3 { perspective: none; }
+.s3 .book3 { transform-style: flat; isolation: isolate; }
+.s3 .pg3 { z-index: 0; } /* the still pages (blank paper under the turning ones) keep their valley shading to themselves */
+/* the script sets each page's place: under the one about to turn 1, resting or landed 2, turning 4. Flat: its pieces
+   are drawn one over the next, never sorted in 3D (nested in 3D, Chrome drew the photos soft while the page turned) */
+.s3 .leaf3.t3 { z-index: 2; transform-style: flat; }
+/* the three pieces, .08 / .84 / .08 of the page (SEG in the script), each a front and a back: six flat siblings, each
+   in its piece's place, turning on the spine, its transform carrying the whole chain from the spine out to it (left,
+   width and the origin on the spine are set by the script) */
+.s3 .t3-pc { position: absolute; top: 0; height: 100%; }
+.s3 .t3-pc.b { visibility: hidden; } /* a still page shows its front (each turn switches the sides itself) */
+.s3 .t3-fc { position: absolute; top: 0; bottom: 0; overflow: hidden; } /* each face a little wider than its piece (the script sets how much) */
+.s3 .t3-pg { position: absolute; top: 0; height: 100%; container-type: inline-size; } /* one full page */
+.s3 .t3-pa { position: absolute; top: 0; bottom: 0; left: 0; right: 0; background: #fff; } /* its paper, the same white as the still pages, right to the face's edges (none under a full-bleed photo) */
+.s3 .t3-pg .p { background: none; } /* no grey placeholder behind a turning page's photos (see the script, sheet) */
+/* the same soft valley into the spine as the still pages (.pg3::after), so nothing changes as it lifts off or lands */
+.s3 .t3-pg::after { content: ""; position: absolute; z-index: 2; top: 0; bottom: 0; width: 12%; pointer-events: none; }
+.s3 .t3-pg.f::after { left: 0; background: linear-gradient(270deg, rgba(30, 24, 16, 0), rgba(30, 24, 16, .03) 55%, rgba(30, 24, 16, .09) 88%, rgba(30, 24, 16, .16)); box-shadow: inset 1px 0 0 rgba(255, 255, 255, .28); }
+.s3 .t3-pg.b::after { right: 0; background: linear-gradient(90deg, rgba(30, 24, 16, 0), rgba(30, 24, 16, .03) 55%, rgba(30, 24, 16, .09) 88%, rgba(30, 24, 16, .16)); box-shadow: inset -1px 0 0 rgba(30, 24, 16, .14); }
+/* a soft sheen across the photo paper as it tips toward the window. Its strength, and that of the shade and the hinge's
+   curl below, is its colour, which the script turns up and down (painted with the page each frame; faded by an opacity
+   of its own, Chrome drew each on a layer of its own and that left a faint line at every join) */
+.s3 .t3-gl { position: absolute; inset: 0; z-index: 3; pointer-events: none; color: rgba(255, 255, 255, 0);
+    background: linear-gradient(115deg, rgba(255, 255, 255, 0) 18%, currentColor 46%, rgba(255, 255, 255, 0) 72%); } /* white at .24 at most */
+/* one shade for the page, over each piece's whole face including the overlaps; lighter than the hero's (.3), so the
+   page never reads as a grey card on the card's light grey */
+.s3 .t3-sh { position: absolute; inset: 0; z-index: 4; pointer-events: none; color: rgba(18, 14, 10, 0); background: currentColor; } /* .18 at most */
+/* the hinge side as it curls into the spine while the page stands up: darkest at the spine (.2 at most), a third as
+   dark by a third of the way, gone by a fifth of the page */
+.s3 .t3-bd { position: absolute; top: 0; bottom: 0; width: 24%; z-index: 3; pointer-events: none; color: rgba(18, 14, 10, 0); }
+.s3 .t3-pg.f .t3-bd { left: 0; background: linear-gradient(90deg, currentColor, color-mix(in srgb, currentColor 35%, rgba(18, 14, 10, 0)) 35%, rgba(18, 14, 10, 0)); }
+.s3 .t3-pg.b .t3-bd { right: 0; background: linear-gradient(270deg, currentColor, color-mix(in srgb, currentColor 35%, rgba(18, 14, 10, 0)) 35%, rgba(18, 14, 10, 0)); }
+/* the page's thickness at its free edge, in the card's own page-block greys: a flat sibling of the pieces that the
+   script carries out along the tip's chain and turns square to the page; hidden while the page lies flat and within
+   3 degrees of edge on */
+.s3 .t3-ed { position: absolute; top: 0; left: 0; height: 100%; width: var(--th, 2px); transform-origin: 0 50%;
+    opacity: 0; background: linear-gradient(90deg, #dcd9d3, #f6f5f2 50%, #dcd9d3); }
+/* the shadow on the page under it: a soft band that starts under the turning page's edge and fades outward; the script
+   moves it with the edge and sets its width and strength. Each sits in a box the size of its page, so it never lies on
+   the boards. */
+.s3 .t3-cc { position: absolute; top: 0; bottom: 0; width: 50%; z-index: 3; overflow: hidden; pointer-events: none; }
+.s3 .t3-cc.l { left: 0; }
+.s3 .t3-cc.r { left: 50%; }
+.s3 .t3-cast { position: absolute; inset: 0; opacity: 0; }
+.s3 .t3-cc.r .t3-cast { transform-origin: 0 50%; background: linear-gradient(90deg, rgb(18, 14, 10), rgba(18, 14, 10, .45) 30%, rgba(18, 14, 10, 0)); }
+.s3 .t3-cc.l .t3-cast { transform-origin: 100% 50%; background: linear-gradient(270deg, rgb(18, 14, 10), rgba(18, 14, 10, .45) 30%, rgba(18, 14, 10, 0)); }
+
+</style>
+
+<style>
+/* ---- the photos heading (opts/make-v-cycle.py) ----
+   boss 3 Dec: "text centre aligned and smaller, centred to screen", then "Anand updated in Notion, use that copy": the
+   heading is now his sentence word for word (Ente Notion, Photobooks, Photos section). It stands still; the green ink
+   wipe ran over the examples in turn, then (boss 3 Dec) "not shimmer, nice fade in fade out": the green now fades in on
+   one example as it fades out of the last. Only colour moves, so no letter ever shifts. */
+.voices .v-lead.vh { max-width: 26em; margin-left: auto; margin-right: auto; text-align: center; text-wrap: balance;
+    font-size: clamp(28px, calc(2.4vw / var(--zf, 1)), 36px); line-height: 1.15; }
+.vh-i { color: #13221a; } /* boss 3 Dec: "not shimmer, a nice fade in, fade out". Only the colour moves, so no letter shifts */
+.vh-i.on { color: #08c225; }
+.vh.vh-anim .vh-i { transition: color 900ms cubic-bezier(.45, 0, .55, 1); } /* one example fades to green as the last one fades back to ink */
+.vh.vh-still .vh-i { transition: none; } /* the first example is simply green on load */
+@media (max-width: 600px) { .voices .v-lead.vh { font-size: 24px; } }
+@media (forced-colors: active) { .vh-i, .vh-i.on { color: CanvasText; } }
+</style>
+
+<style>
+/* ---- option: pricing with a closed book (opts/make-pricing-closed.py) ----
+   boss 3 Dec: the wireframe (the book big, tilted, past the green's right edge and its foot), "move left", "make the
+   box a little bigger in height, extend below", "do these properly" (a real hardcover, not a flat photo), then on the
+   first version again "make this bigger like before" and "shadows and make a little bigger". So: the words on the left,
+   centred in the green; the book about half the panel wide, hanging past the green's right edge and foot, drawn in 3D
+   (photo cover, boards, the page block on the fore edge and head) with a cast shadow and a contact shadow. */
+.pfp-closed .pfp-in { --pw: min(1200px, calc(100cqw - 48px)); /* boss 3 Dec: "reduce the width of the green box like the rest of the layout": the .wrap width every other section uses (was up to 1440) */
+    --pf: clamp(96px, calc(var(--pw) * .108), 136px); --S: calc(var(--pw) * .48); /* the price scales with the green, not the screen, so the tag clears the book */ --T: calc(var(--S) * .085); /* the book keeps the size the boss settled on ("reduce size a little bit"), now half the narrower green */ --pl: 96px; /* boss 3 Dec "move a little right" (was 64) */
+    position: relative; overflow-x: clip; overflow-y: visible; padding-bottom: calc(var(--S) * .24); }
+.pfp-closed .pfp-panel { display: flex; flex-direction: column; justify-content: center; text-align: left; box-sizing: border-box;
+    padding: 64px var(--pl); min-height: calc(var(--S) * .96);
+    border-radius: 56px; background-color: #08c225; } /* boss 3 Dec "reduce corner radius" + a crop "like this" (96 -> 40), then "lil bit round the corners" (40 -> 56); "use this green 08C225" */
+.pfp-closed .pfp-l { position: relative; z-index: 2; max-width: calc(var(--pw) - var(--S) - var(--pl) + 24px); }
+.pfp-closed .pfp-r { display: block; margin: 0; padding: 0 0 calc(var(--pf) * .06); font-size: var(--pf); line-height: .86; }
+.pfp-closed .pfp-r .pr { margin: 0; }
+.pfp-closed .pfp-h { margin-top: 24px; font-size: clamp(40px, calc(var(--pw) * .05), 60px); white-space: nowrap; } /* one line, scaled with the green like the price */
+.pfp-closed .pfp-panel .pfp-facts { grid-template-columns: 1fr; gap: 16px; margin: 32px 0 0; padding: 0; }
+.pfp-closed .pfp-panel .pfp-cta { margin-top: 32px; }
+
+/* the book: an 8.3 x 8.3 in layflat hardcover, face on with the wireframe's small tilt (boss 3 Dec on the 3D turn:
+   "why is it tilted"). What makes it a book and not a print: the back board and the page block showing a few px at the
+   fore edge and the foot, the hinge groove down the spine side, the laminate sheen, and the shadows. */
+.pfp-cbook { position: absolute; z-index: 1; width: var(--S); height: var(--S); bottom: calc(var(--S) * .12); /* its foot always S*.12 below the green's foot (.pfp-in pads S*.24) */
+    right: calc((100cqw - var(--pw)) / 2 - min(56px, max(0px, (100cqw - var(--pw)) / 2 - 24px - var(--S) * .03))); /* past the green, the corner kept inside the screen */
+    pointer-events: none; }
+.cb3 { position: absolute; inset: 0; rotate: var(--br, -3deg); }
+/* tuning hooks (boss 3 Dec: "let me change the left one's scale and position, and the right book's scale, rotation and
+   position"): neutral by default; the tuner page sets them, the picked values get written back here */
+.pfp-closed .pfp-l { transform: translate(var(--wx, 0px), var(--wy, 0px)) scale(var(--ws, 1)); transform-origin: 0 50%; }
+.pfp-cbook { transform: translate(var(--bx, 0px), var(--by, 0px)) scale(var(--bs, 1)); transform-origin: 50% 50%; }
+.cb3::before, .cb3::after { content: ""; position: absolute; inset: 0; }
+.cb3::before { /* the back board, its edge just past the pages */
+    translate: calc(var(--S) * .016) calc(var(--S) * .018); border-radius: 2px 6px 6px 2px; background: #2c2824;
+    box-shadow: 0 1px 1px rgba(0, 0, 0, .3); }
+.cb3::after { /* the page block: fine off-white sheet edges, set in from the boards (the squares) */
+    inset: calc(var(--S) * .006) calc(var(--S) * .004) calc(var(--S) * .004) calc(var(--S) * .02);
+    translate: calc(var(--S) * .01) calc(var(--S) * .011); border-radius: 1px 3px 3px 1px;
+    background: linear-gradient(90deg, rgba(0, 0, 0, .1), rgba(0, 0, 0, 0) 30%),
+        repeating-linear-gradient(135deg, #f7f3ea 0 1px, #e2dccf 1px 2px); }
+.cb-f { position: absolute; display: block; }
+.cb-edge, .cb-top { display: none; }
+.cb-front { inset: 0; z-index: 1; border-radius: 2px 6px 6px 2px; overflow: hidden; background: #2a2622;
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .18), 0 1px 1px rgba(0, 0, 0, .18); }
+.cb-front img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 38%; }
+.cb-hinge { position: absolute; inset: 0; /* the board ends and the hinge groove runs down the spine side */
+    background: linear-gradient(90deg, rgba(0, 0, 0, .42) 0, rgba(0, 0, 0, .14) 1.2%, rgba(255, 255, 255, .2) 2.6%, rgba(0, 0, 0, .3) 4%,
+        rgba(0, 0, 0, .08) 5%, rgba(255, 255, 255, .12) 6.2%, transparent 9.5%); }
+.cb-gloss { position: absolute; inset: 0; /* matte laminate: a broad soft sheen from the upper left, the far corner a touch darker */
+    background: linear-gradient(125deg, rgba(255, 255, 255, .18) 0, rgba(255, 255, 255, .05) 26%, transparent 46%, transparent 70%, rgba(0, 0, 0, .12) 100%); }
+/* shadows: one cast down and to the right (light from the upper left), one wide and soft, one tight at the foot.
+   Black (boss 3 Dec, "black shadow"), was a deep green. */
+.cb-shadow { position: absolute; z-index: -1; inset: 3% 1% 0 6%; border-radius: 8px; background: rgba(0, 0, 0, .42);
+    filter: blur(calc(var(--S) * .035)); transform: rotate(-3deg) translate(calc(var(--S) * .035), calc(var(--S) * .055)); }
+.pfp-cbook::before { content: ""; position: absolute; inset: 8% -2% -6% 4%; border-radius: 16px; background: rgba(0, 0, 0, .2);
+    filter: blur(calc(var(--S) * .09)); transform: rotate(-3deg) translate(calc(var(--S) * .06), calc(var(--S) * .1)); }
+.pfp-cbook::after { content: ""; position: absolute; left: 5%; right: 3%; bottom: -1.5%; height: 6%; border-radius: 50%; /* the contact shadow at the foot */
+    background: rgba(0, 0, 0, .45); filter: blur(calc(var(--S) * .022)); transform: rotate(-3deg); }
+
+/* the boss's tuner pick (3 Dec, at 1512 wide): words x -4px and scale .96; book x -34px, y -26px, scale 1.03, rotate -3deg.
+   The book's moves are kept as fractions of the book (S was 576 px there), so they hold at every desktop width. */
+@media (min-width: 1200px) { .pfp-closed .pfp-in { --wx: -4px; --ws: .96; --bx: calc(var(--S) * -.059); --by: calc(var(--S) * -.045); --bs: 1.03; --br: -3deg; } }
+
+/* below 1200: the words keep the green, the book sits under them, centred and pulled up over the green's foot */
+@media (max-width: 1199px) {
+    .pfp-closed .pfp-in { --S: min(calc(var(--pw) * .62), 560px); padding-bottom: calc(var(--S) * .1); }
+    .pfp-closed .pfp-panel { display: block; min-height: 0; padding-bottom: calc(var(--S) * .34 + 48px); }
+    .pfp-closed .pfp-l { max-width: none; }
+    .pfp-cbook { position: relative; top: auto; bottom: auto; right: auto; margin: calc(var(--S) * -.34) auto 0; }
+}
+@media (max-width: 900px) {
+    .pfp-closed .pfp-in { --pf: 88px; --S: min(calc(var(--pw) * .72), 360px); }
+    .pfp-closed .pfp-panel { padding: 48px 24px calc(var(--S) * .34 + 40px); border-radius: 40px; }
+    .pfp-closed .pfp-l { display: block; }
+}
 </style>
 </head>
 <body>
 <nav class="on-green">
     <div class="wrap">
         <a class="brand" href="#"><img src="img/ente-branding.svg" alt="ente"><span>photobook</span></a>
-        <a class="btn" href="#start"><span class="long">Make your book</span><span class="short">Start</span></a>
+        <a class="btn" href="#start"><span class="long">Make your photobook</span><span class="short">Start</span></a>
     </div>
 </nav>
 
@@ -736,8 +1536,8 @@ body, nav:not(.on-green), .steps, .pricing { background-image: url(img/paper-lin
 <header class="hero" id="start">
     <div class="copy">
         <h1>
-            <span class="ln"><span class="w">Your</span> <span class="chip"><img src="img/chip-laurens.jpg" alt=""></span> <span class="w">memories</span></span>
-            <span class="ln"><span class="w">deserve</span> <span class="w">a</span> <span class="w bookw">book<svg viewBox="0 0 160 20" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M4 14 C 40 6, 96 3, 156 9"/></svg></span></span>
+            <span class="ln"><span class="w">Your</span> <span class="w">favorite</span> <span class="w">moments,</span></span>
+            <span class="ln"><span class="w">in</span> <span class="w">a</span> <span class="w bookw">photobook.</span></span>
         </h1>
         <div class="start">
             <form class="album" onsubmit="return false"><input placeholder="Paste an Ente album link" aria-label="Ente album link"><button class="btn">Import</button></form>
@@ -768,7 +1568,6 @@ body, nav:not(.on-green), .steps, .pricing { background-image: url(img/paper-lin
             <figure class="print" data-order="2" style="--pp:1;--sx:.11905;--sy:.11905;--sw:.7619;--sh:.7619;--x:.8874;--y:.2553;--qx:.84;--qy:.87;--dw:clamp(140px,min(calc(14.5vw / var(--zf, 1)),calc(21.7svh / var(--zf, 1))),248px);--dwm:26vw;--r:8"><img src="img/delhi-momos.jpg" alt=""></figure>
         </div>
         <div class="hflip flipbook" aria-hidden="true"><div class="spread"><div class="leaf l"><div class="ph" style="--x:11.905;--y:11.905;--w:37.870;--h:76.190"><img src="img/delhi-minar.jpg" alt=""></div><div class="ph" style="--x:50.226;--y:11.905;--w:37.870;--h:37.870"><img src="img/delhi-trip.jpg" alt=""></div><div class="ph" style="--x:50.226;--y:50.226;--w:37.870;--h:37.870"><img src="img/delhi-selfie.jpg" alt=""></div></div><div class="leaf r"><div class="ph" style="--x:11.905;--y:11.905;--w:76.190;--h:76.190"><img src="img/delhi-momos.jpg" alt=""></div><div class="lcap">Paris, day three</div></div></div></div>
-        <p class="colophon">21 × 21 cm · Hardcover layflat · Up to 100 pages</p>
     </div>
 </div>
 </div>
@@ -776,13 +1575,41 @@ body, nav:not(.on-green), .steps, .pricing { background-image: url(img/paper-lin
 <!-- Testimonials -->
 <section class="voices" id="stories">
     <div class="wrap vbox">
-        <h2>Books people made</h2>
-        <div class="vgrid">
-            <div class="vt big"><img src="img/reviews/r2.jpg" width="1600" height="1000" loading="lazy" alt="An open layflat book: a trekking group on a Himalayan summit at sunrise, holding up a DONE! Deoriatal Chandrashila sign"></div>
-            <figure class="vq"><blockquote>“Quote from a customer about their book goes here, in their own words.”</blockquote><figcaption><b>Customer name</b>Their book, layflat</figcaption></figure>
-            <div class="vt a"><img src="img/reviews/r3.jpg" width="1600" height="1000" loading="lazy" alt="An open book: a man on a red tractor on the left page, the Taj Mahal from a rooftop and two people raising a glass on the right"></div>
-            <figure class="vt pq"><img src="img/reviews/r1.jpg" width="1600" height="1000" loading="lazy" alt="Two photobooks stacked on a wooden table, the top one with a mountain range on its cover"><figcaption><blockquote>“Another customer’s words about their book go here.”</blockquote><p class="who"><b>Customer name</b> · Their book, layflat</p></figcaption></figure>
+        <h2 class="v-lead vh">Because <span class="vh-i">that trip you still talk about</span>, <span class="vh-i">your wedding day</span>, or <span class="vh-i">your baby’s first year</span> would make a lovely book.</h2>
+        <div class="vgrid people">
+            <div class="vt pm1"><img src="img/people/son.webp" width="1024" height="1024" loading="lazy" alt="A young man on the sofa at home holds his open photobook up, smiling at the trip photos inside"></div>
+            <div class="vt pm2"><img src="img/people/book.webp" width="1024" height="1024" loading="lazy" alt="The photobook on a wooden table, one copy closed on its sunset cover and one lying open flat"></div>
+            <div class="vt pm3"><img src="img/people/parents.webp" width="1536" height="1024" loading="lazy" alt="His parents on the same sofa looking through the open book, his mother pointing at a photo"></div>
+            <div class="vt pm4"><img src="img/people/hand.webp" width="1024" height="1536" loading="lazy" alt="A hand holding the closed photobook, its sunset group photo cover facing the camera"></div>
         </div>
+    </div>
+</section>
+
+<!-- Pricing (v2, 2 Dec): the boss's Figma frame 1597882081, "let's try this version for pricing": on the white page a
+     wide green panel with big round corners, and the open book centred under it, its top half on the green and its
+     bottom half on the white. The book is the hero's reading book, turning one page at a time: boss 2 Dec, "JUST SWAP
+     THE PRICING BOOK WITH THE HERO BOOK", so build.py 3p copies the hero's book markup into the slot below and 3i starts it.
+     Words from Ente's copy deck (Notion, Photobooks > Copy > Pricing) sit in the green above the book: "Pricing",
+     "Layflat photobook", the big $99 with the "free shipping!" tag tied round the foot of its last 9; the four specs
+     sit on the white under the book.
+     Boss 2 Dec on that: "bad, and this [the specs] should come in the green": the words are now two columns in the
+     green, the name and the specs on the left, the $99 and its tag on the right (pfp-split); pfp-pleft swaps them. The full-green take before this one is kept in pricing-fullgreen.html. -->
+<section class="pricing pfp pfp-closed" id="pricing" aria-labelledby="pricing-title">
+    <div class="pfp-in">
+        <div class="pfp-panel">
+            <div class="pfp-l"><div class="pfp-r"><p class="pr">$9<span class="n9">9<svg class="kn kb" viewBox="0 0 1000 860" aria-hidden="true"><path d="M340 350C302 362 300 404 352 414C440 428 560 432 610 410"/></svg><svg class="kn kf" viewBox="0 0 1000 860" aria-hidden="true"><path d="M610 410C596 336 478 312 340 350"/></svg><span class="pr-hang"><span class="pr-tag"><svg class="pr-card" viewBox="0 0 1620 500" aria-hidden="true"><path class="pr-paper" fill-rule="evenodd" d="M242 0H1570Q1620 0 1620 50V450Q1620 500 1570 500H242Q220 500 200 488L20 372Q0 360 0 336V164Q0 140 20 128L200 12Q220 0 242 0ZM152 250A35 35 0 1 0 82 250A35 35 0 1 0 152 250Z"/><circle class="pr-ring" cx="117" cy="250" r="52"/></svg><span class="pr-free">free shipping!</span></span><svg class="pr-cord" viewBox="0 0 1000 1000" aria-hidden="true"><path d="M0 0C6 50 30 110 50 160"/></svg></span></span></p></div>
+                
+                <h2 class="pfp-h" id="pricing-title">Layflat photobook</h2>
+                <ul class="pfp-facts">
+                    <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12.5l5 5 10-11"/></svg>8.3 × 8.3″ (210 × 210mm)</li>
+                    <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12.5l5 5 10-11"/></svg>Up to 100 pages</li>
+                    <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12.5l5 5 10-11"/></svg>Matte-laminate hardcover</li>
+                    <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12.5l5 5 10-11"/></svg>Gloss-coated E-Photo Lustre paper (190gsm)</li>
+                </ul>
+                <a class="btn pfp-cta" href="#start">Make your photobook</a>
+            </div>
+        </div><div class="pfp-cbook" aria-hidden="true"><i class="cb-shadow"></i><div class="cb3"><i class="cb-f cb-top"></i><i class="cb-f cb-edge"></i><i class="cb-f cb-front"><img src="img/delhi-momos.jpg" alt="" decoding="async"><i class="cb-hinge"></i><i class="cb-gloss"></i></i></div></div>
+        
     </div>
 </section>
 
@@ -795,31 +1622,15 @@ body, nav:not(.on-green), .steps, .pricing { background-image: url(img/paper-lin
                 <div class="field"><span class="typed">albums.ente.io/paris-trip</span><span class="go">Import</span></div>
                 <div class="tiles"><span class="tile" style="--i:0"><img src="img/s/lake.jpg" alt="" loading="lazy"></span><span class="tile" style="--i:1"><img src="img/s/cat-face.jpg" alt="" loading="lazy"></span><span class="tile" style="--i:2"><img src="img/s/coffee.jpg" alt="" loading="lazy"></span><span class="tile" style="--i:3"><img src="img/s/ducks.jpg" alt="" loading="lazy"></span><span class="tile" style="--i:4"><img src="img/s/pizza.jpg" alt="" loading="lazy"></span><span class="tile" style="--i:5"><img src="img/s/park.jpg" alt="" loading="lazy"></span></div>
                 <div class="cur"><svg viewBox="0 0 24 24"><path d="M3.6 3.6 20.6 9.7 13.9 13 9.8 20.2z" fill="#fff" stroke="#fff" stroke-width="5" stroke-linejoin="round"/><path class="ink" d="M3.6 3.6 20.6 9.7 13.9 13 9.8 20.2z" stroke-width="2.8" stroke-linejoin="round"/></svg><b>You</b></div>
-            </div><p class="lead"><strong>Bring your photos.</strong> Paste a shared Ente album link, or add photos from your device.</p></li>
+            </div><p class="lead"><strong>Add your photos.</strong> Choose photos from your device or paste an Ente album link.</p></li>
             <li class="step s2"><div class="vis" aria-hidden="true">
                 <div class="book2"><div class="pg2 l"><div class="sl l1"><img src="img/s/path.jpg" alt="" loading="lazy"></div></div><div class="pg2 r"><div class="hole"></div><div class="sl r1"><img src="img/s/pond.jpg" alt="" loading="lazy"></div><div class="sl r2"><img src="img/s/ducks.jpg" alt="" loading="lazy"></div><div class="sl r3"><img src="img/s/cat-window.jpg" alt="" loading="lazy"></div><div class="sl r4"><img src="img/s/lake.jpg" alt="" loading="lazy"></div></div></div>
                 <div class="bar"><i class="ic one"><svg viewBox="0 0 24 18"><rect x="2" y="2" width="20" height="14" rx="1.2"/></svg></i><i class="ic two"><svg viewBox="0 0 24 18"><rect x="2" y="2" width="9.4" height="14" rx="1.2"/><rect x="12.6" y="2" width="9.4" height="14" rx="1.2"/></svg></i><i class="ic mix"><svg viewBox="0 0 24 18"><rect x="2" y="2" width="11" height="14" rx="1.2"/><rect x="14.2" y="2" width="7.8" height="6.4" rx="1.2"/><rect x="14.2" y="9.6" width="7.8" height="6.4" rx="1.2"/></svg></i><i class="ic grid"><svg viewBox="0 0 24 18"><rect x="2" y="2" width="9.4" height="6.4" rx="1.2"/><rect x="12.6" y="2" width="9.4" height="6.4" rx="1.2"/><rect x="2" y="9.6" width="9.4" height="6.4" rx="1.2"/><rect x="12.6" y="9.6" width="9.4" height="6.4" rx="1.2"/></svg></i></div>
                 <div class="drag"><img src="img/s/lake.jpg" alt=""></div><!-- not lazy: it waits outside the card, where lazy loading would never fetch it -->
                 <div class="cur"><svg viewBox="0 0 24 24"><path d="M3.6 3.6 20.6 9.7 13.9 13 9.8 20.2z" fill="#fff" stroke="#fff" stroke-width="5" stroke-linejoin="round"/><path class="ink" d="M3.6 3.6 20.6 9.7 13.9 13 9.8 20.2z" stroke-width="2.8" stroke-linejoin="round"/></svg><b>You</b></div>
-            </div><p class="lead"><strong>We lay out every page.</strong> Photos go in order, each page gets a layout that fits them. Change anything you like.</p></li>
-            <li class="step s3"><div class="vis" aria-hidden="true"><div class="stage3"><div class="book3"><div class="pg3 l"></div><div class="pg3 r"></div><div class="leaf3"></div></div></div></div><p class="lead"><strong>Order your book.</strong> Hardcover layflat, 21 × 21 cm, up to 100 pages.</p></li>
+            </div><p class="lead"><strong>Make it yours.</strong> We auto arrange your photos into pages. Adjust the layouts and add your own words using our desktop editor.</p></li>
+            <li class="step s3"><div class="vis" aria-hidden="true"><div class="stage3"><div class="book3"><div class="pg3 l"></div><div class="pg3 r"></div><div class="leaf3"></div></div></div></div><p class="lead"><strong>Preview and order.</strong> Look through your finished photobook, then place your order for delivery.</p></li>
         </ol>
-    </div>
-</section>
-
-<!-- Pricing -->
-<section class="pricing" id="pricing">
-    <div class="wrap">
-        <h2>What you get</h2>
-        <div class="offer">
-            <div class="vis flipbook"><div class="spread"><div class="leaf l"><div class="ph" style="--x:11.905;--y:11.905;--w:37.870;--h:76.190"><img src="img/delhi-minar.jpg" alt="" loading="lazy"></div><div class="ph" style="--x:50.226;--y:11.905;--w:37.870;--h:76.190"><img src="img/delhi-selfie.jpg" alt="" loading="lazy"></div></div><div class="leaf r"><div class="ph" style="--x:11.905;--y:11.905;--w:76.190;--h:76.190"><img src="img/delhi-momos.jpg" alt="" loading="lazy"></div><div class="lcap">Paris, day three</div></div></div></div>
-            <div class="odet">
-                <h3>Hardcover layflat</h3>
-                <p class="price">$99<small>per book</small></p>
-                <ul><li>21 × 21 cm</li><li>Up to 100 pages</li><li>Pages open completely flat</li></ul>
-                <a class="btn" href="#start">Make your book</a>
-            </div>
-        </div>
     </div>
 </section>
 
@@ -827,17 +1638,15 @@ body, nav:not(.on-green), .steps, .pricing { background-image: url(img/paper-lin
     <div class="wrap">
         <div class="faq-row">
             <div class="faq-intro">
-                <h2>Good to know</h2>
-                <p class="sub">Short answers before you start.</p>
-                <a class="btn" href="#start">Make your book</a>
-                <p class="faq-help">Still stuck? <a href="mailto:support@ente.io">support@ente.io</a></p>
+                <h2>Questions?</h2>
+                <p class="sub">We’ve got you covered.</p>
+                <a class="btn" href="mailto:support@ente.com">Contact support</a>
             </div>
             <div class="list">
-                <details name="faq" open><summary>How many photos do I need?</summary><p>A book holds up to 100 pages, and you can add or remove pages any time.</p></details>
-                <details name="faq"><summary>How much does it cost?</summary><p>Designing your book is free. A printed book is $99.</p></details>
-                <details name="faq"><summary>Can I come back and edit later?</summary><p>Yes, your book is saved in this browser, so you can pick up where you left off.</p></details>
-                <details name="faq"><summary>Do I need an Ente account?</summary><p>No, paste a shared Ente album link or add photos from your device.</p></details>
-                <details name="faq"><summary>What do I get at the end?</summary><p>A printed 21 × 21 cm hardcover layflat book.</p></details>
+                <details name="faq" open><summary>How much does a photobook cost?</summary><p>$99 USD, with free standard shipping. Customs duties and import taxes, if any, aren’t included.</p></details>
+                <details name="faq"><summary>Can I customize my photobook?</summary><p>Yes! Rearrange photos, change layouts and edit text on desktop. Your draft is saved in the same browser on the same device, so you can finish it later.</p></details>
+                <details name="faq"><summary>When will my photobook arrive?</summary><p>Printing usually takes 4–6 days, plus shipping time, which varies by destination. We’ll email you when your book ships.</p></details>
+                <details name="faq"><summary>How long do you keep my photobook files?</summary><p>We delete your book’s PDF after dispatch, or after seven days if you don’t complete payment. Our printing partner deletes its copy 45 days after dispatch.</p></details>
             </div>
         </div>
     </div>
@@ -847,24 +1656,21 @@ body, nav:not(.on-green), .steps, .pricing { background-image: url(img/paper-lin
     <div class="wrap">
         <div class="closing-row">
             <div class="closing-copy">
-                <h2>Made to be picked up, again and again</h2>
-                <p class="sub">A 21 × 21 cm book for your shelf, or for someone you love.</p>
-                <a class="btn" href="#start">Make your book</a>
+                <h2>Something to look back on <span class="bookw">together<svg viewBox="0 0 160 20" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M4 14 C 40 6, 96 3, 156 9"/></svg></span></h2>
+                <p class="sub">Choose your favorite photos and make a book to share with the people you love.</p>
+                <a class="btn" href="#start">Make your photobook</a>
             </div>
             <div class="closing-art">
-                <img class="shelf" src="img/book/shelf.jpg" width="1400" height="927" loading="lazy" decoding="async" alt="Finished photobooks on a wall shelf: Paris '26 and Delhi '25 standing spine out, and one leaning beside them with its photo cover facing out">
+                <img class="shelf" src="img/book/shelf-cut.webp" width="1400" height="927" loading="lazy" decoding="async" alt="Finished photobooks on a wall shelf: Paris '26 and Delhi '25 standing spine out, and one leaning beside them with its photo cover facing out">
             </div>
         </div>
     </div>
-    <div class="foot">
-        <div class="foot-in">
-            <img class="f-blobs" src="img/footer/blobs.svg" width="1666" height="1070" alt="">
-            <a class="f-logo" href="https://ente.com/"><img src="img/footer/ente.svg" width="151" height="47" alt="ente"></a>
-            <p class="f-line">Build with love,<br>so much love.</p>
-            <p class="f-us">with 20 of us.</p>
-            <div class="f-links" role="navigation" aria-label="Footer"><ul><li><a href="https://ente.com/">Products</a></li><li><a href="https://ente.com/features/">Features</a></li><li><a href="https://ente.com/architecture/">Technology</a></li><li><a href="https://ente.com/compare/">Compare</a></li><li><a href="https://ente.com/articles/">Articles</a></li><li><a href="https://shop.ente.com/">Shops</a></li></ul><ul><li><a href="https://ente.com/help">FAQ</a></li><li><a href="https://ente.com/contact/">Contact</a></li><li><a href="https://ente.com/#pricing">Pricing</a></li><li><a href="https://ente.com/blog/">Blog</a></li></ul></div>
-            <div class="f-social"><a href="https://twitter.com/enteio" aria-label="Ente on X"><img src="img/footer/x.svg" width="29" height="29" alt=""></a><a href="https://github.com/ente" aria-label="Ente on GitHub"><img src="img/footer/github.svg" width="39" height="39" alt=""></a><a href="https://reddit.com/r/enteio" aria-label="Ente on Reddit"><img src="img/footer/reddit.svg" width="39" height="39" alt=""></a><a href="https://discord.gg/z2YVKkycX3" aria-label="Ente on Discord"><img src="img/footer/discord.svg" width="39" height="39" alt=""></a></div>
-            <img class="f-ducks" src="img/footer/ducks.svg" width="1026" height="461" loading="lazy" alt="">
+    <div class="foot-s">
+        <div class="wrap">
+            <div class="fs-top">
+                <a class="brand" href="https://ente.com/"><img src="img/ente-branding.svg" alt="ente"><span>photobook</span></a>
+                <ul class="fs-links" role="list" aria-label="Footer"><li><a href="https://ente.com/contact/">Contact</a></li><li><a href="https://ente.com/privacy/">Privacy</a></li><li><a href="https://ente.com/terms/">Terms</a></li></ul>
+            </div>
         </div>
     </div>
 </footer>
@@ -877,6 +1683,83 @@ body, nav:not(.on-green), .steps, .pricing { background-image: url(img/paper-lin
    "don't go deep, need a balance"). Which side of each strip is drawn, and its shade, follow its own angle; the
    side is switched on the timeline at the moment the strip stands edge on, not left to backface-visibility, which
    WebKit gets wrong mid-turn. All strips share one easing, so the keyframe offsets line up. */
+/* v2: a layflat page turn (see build.py 3d) */
+/* boss 2 Dec: "semi-rigid pages with very minimal curvature; the page rotates from the spine rather than curl like
+   ordinary paper". The page swings on the spine as one stiff body; only its narrow hinge strip at the spine and its
+   tip flex, about 6 degrees in all (the paper page bent 22): the free edge leads a touch as it lifts and trails a
+   touch as it lands. Its outer edge shows the page's
+   thickness; its face catches the window light from the top left as it lifts; its back sits in its own shade until it
+   lies down; it throws a shadow on the page under it. */
+/* The page is three pieces hinged one on the next, the way a layflat page moves: a narrow hinge strip at the spine
+   (SEG[0] of the page width), the stiff body (SEG[1]) and a narrow tip (SEG[2]). The joins sit inside the page's blank
+   margins (the photos start 11.9% in from each side), so a join can never cut across a photo; WebKit drew a faint line
+   at every join of the six-strip paper leaf. Each piece has a front face and a back face (mirrored), both 1px wider on
+   each side than the piece so neighbours overlap, each showing its slice of one full-page copy of the content. */
+var SEG = [.08, .84, .08];
+function semiLeaf(host, front, back) {
+    host.classList.add('semi');
+    var h = '', end = '', x0 = 0;
+    SEG.forEach(function (s, k) {
+        var u0 = 1 - x0 - s, wid = 'width:calc((100% - 2px) / ' + s + ')',
+            lf = 'left:calc((100% - 2px) * ' + (-x0 / s).toFixed(6) + ' + 1px)', lb = 'left:calc((100% - 2px) * ' + (-u0 / s).toFixed(6) + ' + 1px)';
+        h += '<div class="sg s' + k + '"><div class="fc f"><div class="pp f" style="' + lf + ';' + wid + '">' + front + '<i class="gloss"></i></div><i class="sh"></i></div>' +
+             '<div class="fc b"><div class="pp b" style="' + lb + ';' + wid + '">' + back + '</div><i class="sh"></i></div>';
+        end += '</div>'; x0 += s;
+    });
+    host.innerHTML = h + end;
+    var segs = [].slice.call(host.querySelectorAll('.sg'));
+    var e = document.createElement('i'); e.className = 'edge'; segs[segs.length - 1].appendChild(e);
+    return segs;
+}
+function semiTurn(t, strips, from, to, D, E, P, castL, castR) {
+    var K = 40, n = strips.length, BEND = [0, 4.5, 1.5], dir = to > from ? 1 : -1, w = t.offsetWidth || 400, R = Math.PI / 180,
+        th = Math.max(2, Math.round(w * .0065)), PX = parseFloat(P.replace(/[^0-9.]/g, '')) || 1800,
+        AL = 25 * R, REST = Math.cos(AL), c01 = function (v) { return +Math.min(1, Math.max(0, v)).toFixed(3); };
+    t.style.setProperty('--th', th + 'px');
+    /* base: the angle at the spine. The body flexes up to BEND[1] degrees on the hinge strip and the tip a further
+       BEND[2] on the body: ahead of the spine as it lifts, behind it as it lands. Piece k stands at phi. */
+    function at(p, k) { var s = dir * Math.sin(2 * Math.PI * p), base = from + (to - from) * p, phi = base;
+        for (var j = 1; j <= k; j++) phi += s * BEND[j];
+        return { base: base, d: s * BEND[k], phi: phi }; }
+    var o = { duration: D, easing: E, fill: 'forwards' }, frontFirst = from > -90, last, fs = [], bs = [];
+    /* one shade for the whole page, from its middle strip's angle: with so little bend the strips face almost the same
+       way, and one value everywhere means the 1-2 px where neighbouring strips overlap are never a lighter line (WebKit
+       drew one at every join when each strip had its own shade) */
+    for (var i = 0; i <= K; i++) {
+        var lf = Math.cos(-at(i / K, 1).phi * R - AL); /* the body's angle */
+        fs.push({ offset: i / K, opacity: c01((REST - lf) * 1.4) });                    /* the face darkens as it turns edge on */
+        bs.push({ offset: i / K, opacity: c01((REST + lf) / (REST + Math.sin(AL))) });  /* the back comes out of its own shade as it lies down */
+    }
+    strips.forEach(function (s, k) {
+        var tf = [];
+        for (var i = 0; i <= K; i++) {
+            var p = i / K, q = at(p, k);
+            tf.push({ offset: p, transform: k ? 'rotateY(' + q.d.toFixed(3) + 'deg)' : P + 'rotateY(' + q.base.toFixed(3) + 'deg) translateZ(' + (2 * Math.sin(Math.PI * p)).toFixed(2) + 'px)' });
+        }
+        /* which side of the strip is drawn switches on the timeline at the instant it stands edge on (WebKit and backface-visibility) */
+        var c = .5; for (var j = 1; j <= 400; j++) { var q0 = at((j - 1) / 400, k).phi + 90, q1 = at(j / 400, k).phi + 90; if (q0 * q1 <= 0) { c = (j - 1 + q0 / (q0 - q1)) / 400; break; } }
+        var show = [{ visibility: 'visible' }, { visibility: 'visible', offset: c }, { visibility: 'hidden', offset: c }, { visibility: 'hidden' }],
+            hide = [{ visibility: 'hidden' }, { visibility: 'hidden', offset: c }, { visibility: 'visible', offset: c }, { visibility: 'visible' }];
+        var f = s.children[0], b = s.children[1];
+        f.animate(frontFirst ? show : hide, o); b.animate(frontFirst ? hide : show, o);
+        f.lastElementChild.animate(fs, o); b.lastElementChild.animate(bs, o);
+        last = s.animate(tf, o);
+    });
+    var gl = [], cr = [], cl = [];
+    for (var i = 0; i <= K; i++) {
+        /* ae: how far the free edge has swung (0 = lying on the right, pi = on the left); h: how high it is; xp: where it
+           lands on screen, in page widths from the spine, with the turn's perspective */
+        var p = i / K, q = at(p, n - 1), ae = -q.phi * R, h = Math.sin(ae), right = ae <= Math.PI / 2,
+            xp = Math.abs(Math.cos(ae)) * PX / (PX - w * h), near = 4 * h * (1 - h);
+        gl.push({ offset: p, opacity: c01((Math.cos(-at(p, 1).phi * R - AL) - REST) / (1 - REST) * .7) }); /* a sheen on the body just after it lifts */
+        /* the shadow on the page under it, past the page's edge: sharp and dark when low, soft and wide as it rises */
+        cr.push({ offset: p, transform: 'scaleX(' + (right ? Math.min(1, xp + .02 + .3 * h) : 0).toFixed(4) + ')', opacity: right ? c01(.3 * near) : 0 });
+        cl.push({ offset: p, transform: 'scaleX(' + (right ? 0 : Math.min(1, xp + .02 + .12 * h)).toFixed(4) + ')', opacity: right ? 0 : c01(.24 * near) });
+    }
+    t.querySelectorAll('.gloss').forEach(function (g) { g.animate(gl, o); });
+    castR.animate(cr, { duration: D, easing: E }); castL.animate(cl, { duration: D, easing: E });
+    return last.finished;
+}
 var NS = 6, BEND = 22;
 function paperLeaf(host, front, back) {
     var h = '', end = '';
@@ -920,7 +1803,7 @@ function bendTurn(strips, from, to, D, E, P) {
     var sec = document.querySelector('.steps');
     if (!sec) return;
     new IntersectionObserver(function (es) { sec.classList.toggle('play', es[0].isIntersecting); }, { threshold: .25 }).observe(sec);
-    var book = sec.querySelector('.book3');
+    var book = null; /* v2 s3: card 3's book is built and turned by parts/s3-flip.js */
     if (!book) return;
     var M = 11.905, G = .451, C = 76.19, H = (C - G) / 2;
     var L = { full: [[0, 0, 100, 100]], one: [[M, M, C, C]], side: [[M, M, H, C], [M + H + G, M, H, C]], stack: [[M, M, C, H], [M, M + H + G, C, H]],
@@ -985,7 +1868,7 @@ function bendTurn(strips, from, to, D, E, P) {
    on the left page. Then it keeps reading itself (boss 30 Nov: "more and more flippings we need"): two slow page
    turns, a quick riffle forward, a pause, a fast riffle back to the first spread, and round again, through six
    spreads that use every photo on the page. It only moves while it is on screen and the tab is in front. */
-function readingBook(vis, atLoad) {
+function readingBook(vis, atLoad, startOpen) {
     var sp = vis && vis.querySelector('.spread');
     if (!sp) return;
     var L = sp.querySelector('.leaf.l'), R = sp.querySelector('.leaf.r');
@@ -1007,7 +1890,7 @@ function readingBook(vis, atLoad) {
     ];
     var N = S.length;
     /* the page block: one fine line per leaf group, more on the side that holds more pages */
-    function lines(n, dir) { var s = []; for (var k = 1; k <= n; k++) s.push(dir * k + 'px ' + k + 'px 0 ' + (k % 2 ? '#f3f2ef' : '#dcd9d2')); return s.join(', '); }
+    function lines(n, dir) { var s = []; for (var k = 1; k <= n; k++) s.push('calc(' + dir * k + ' * var(--bu, 1px)) calc(' + k + ' * var(--bu, 1px)) 0 ' + (k % 2 ? '#f3f2ef' : '#dcd9d2')); /* v2 3l: in --bu */ return s.join(', '); }
     function block(i) {
         var nl = 3 + Math.round(i * 4 / (N - 1)), nr = 7 - Math.round(i * 4 / (N - 1));
         sp.style.setProperty('--nl', nl); sp.style.setProperty('--nr', nr);
@@ -1015,6 +1898,7 @@ function readingBook(vis, atLoad) {
     }
     function el(cls) { var e = document.createElement('i'); e.className = cls; sp.appendChild(e); return e; }
     var bl = el('bd l'); el('bd r'); var castL = el('cast l'), castR = el('cast r');
+    [castL, castR].forEach(function (c) { var w = document.createElement('i'); w.className = 'castclip ' + (c === castL ? 'l' : 'r'); sp.insertBefore(w, c); w.appendChild(c); }); /* v2 3q: the shadow keeps to its page's outline */
     block(0);
     /* with reduced motion the book lies open on the first spread, boards and page block and all, and stays still */
     if (!sp.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -1024,13 +1908,11 @@ function readingBook(vis, atLoad) {
     turn.className = 'turn'; turn.setAttribute('aria-hidden', 'true');
     turn.innerHTML = '<div class="face bb"></div><div class="face f cover"><img src="img/delhi-trip.jpg" alt=""><i class="shade"></i></div><div class="face b">' + L.innerHTML + '<i class="shade"></i></div>';
     turn.querySelector('.face.b').style.boxShadow = L.style.boxShadow; /* the left page block rides in with it */
-    sp.appendChild(turn);
-    L.style.visibility = 'hidden'; bl.style.opacity = '0';
     var X = getComputedStyle(vis).getPropertyValue('--closed').trim() || '-25%'; /* the shift that centres the closed book */
-    sp.style.transform = 'translateX(' + X + ')';
+    if (!startOpen) { sp.appendChild(turn); L.style.visibility = 'hidden'; bl.style.opacity = '0'; sp.style.transform = 'translateX(' + X + ')'; } /* v2 hero: already open */
 
-    var E = 'cubic-bezier(.65, 0, .35, 1)', P = 'perspective(1800px) ', onScreen = false, wake = [];
-    function live() { return onScreen && !document.hidden; }
+    var E = 'cubic-bezier(.65, 0, .35, 1)', P = 'perspective(1800px) ', depth = function () { var k = parseFloat(getComputedStyle(vis).getPropertyValue('--turnp')), w = R.offsetWidth; return k > 0 && w > 0 ? 'perspective(' + Math.round(k * w) + 'px) ' : 'perspective(1800px) '; } /* v2 3l: --turnp page widths, read at each turn */, onScreen = false, wake = [];
+    function live() { return onScreen && !document.hidden && !vis.hold; } /* v2 3r: the hero holds its book while the prints are out */
     function rouse() { if (live()) { var w = wake; wake = []; w.forEach(function (f) { f(); }); } }
     function until() { return live() ? Promise.resolve() : new Promise(function (r) { wake.push(r); }); }
     function pause(ms) { return new Promise(function (r) { setTimeout(r, ms); }).then(until); }
@@ -1040,8 +1922,9 @@ function readingBook(vis, atLoad) {
         pre.disconnect(); S.forEach(function (s) { (s.l + s.r).replace(/src="([^"]+)"/g, function (_, u) { var i = new Image(); i.src = u; if (i.decode) i.decode().catch(function () {}); }); });
     }, { rootMargin: '600px 0px' });
     pre.observe(vis);
-    new IntersectionObserver(function (es) { onScreen = es[0].isIntersecting && es[0].intersectionRatio >= .35; rouse(); }, { threshold: [0, .35, .7] }).observe(vis);
+    new IntersectionObserver(function (es) { onScreen = es[0].isIntersecting && es[0].intersectionRatio >= (startOpen ? .05 : .35); rouse(); }, { threshold: [0, .05, .35, .7] }).observe(vis);
     document.addEventListener('visibilitychange', rouse);
+    vis.addEventListener('bookgate', rouse); /* v2 3r */
     /* the first open waits for nearly all of the book to be on screen (watched on the column, which does not move);
        the hero's book is on screen from the start and opens a moment after the page loads */
     /* (the hero's also waits for its photos, at most 3 s, so a slow connection never opens on empty frames) */
@@ -1063,6 +1946,7 @@ function readingBook(vis, atLoad) {
     turn.querySelectorAll('.face.b, .face.bb').forEach(function (f) { f.style.visibility = 'hidden'; }); /* closed: only the cover */
 
     function open() {
+        if (startOpen) return Promise.resolve();
         var D = 1500;
         sides(turn, D, true);
         var a = turn.animate([{ transform: P + 'rotateY(0deg) translateZ(0)' }, { transform: P + 'rotateY(-90deg) translateZ(2px)', offset: .5 }, { transform: P + 'rotateY(-180deg) translateZ(0)' }], { duration: D, easing: E, fill: 'forwards' });
@@ -1083,16 +1967,12 @@ function readingBook(vis, atLoad) {
     function leaf(from, to, D, k) {
         var fwd = to > from, t = document.createElement('div');
         t.className = 'turn'; t.setAttribute('aria-hidden', 'true');
-        var strips = paperLeaf(t, fwd ? S[from].r : S[to].r, fwd ? S[to].l : S[from].l); /* a paper page that bends, not a rigid card */
+        var strips = semiLeaf(t, fwd ? S[from].r : S[to].r, fwd ? S[to].l : S[from].l); /* v2: a semi-rigid layflat page, barely bending */
         t.style.zIndex = 50 - k; sp.appendChild(t);
         /* decode the photos on the hidden side now, while it is still hidden, so it never shows up blank */
         t.querySelectorAll('img').forEach(function (i) { if (i.decode) i.decode().catch(function () {}); });
         if (fwd) R.innerHTML = S[to].r; else L.innerHTML = S[to].l;
-        var a = { finished: bendTurn(strips, fwd ? 0 : -180, fwd ? -180 : 0, D, E, P) }; /* each strip darkens as it tips up away from the light */
-        /* the shadow it throws: on the page it leaves while it lifts, on the page it lands on as it comes down */
-        var off = fwd ? castR : castL, on = fwd ? castL : castR;
-        off.animate([{ opacity: 0 }, { opacity: 1, offset: .18 }, { opacity: 0, offset: .5 }, { opacity: 0 }], { duration: D, easing: 'linear' });
-        on.animate([{ opacity: 0 }, { opacity: 0, offset: .5 }, { opacity: 1, offset: .86 }, { opacity: 0 }], { duration: D, easing: 'linear' });
+        var a = { finished: semiTurn(t, strips, fwd ? 0 : -180, fwd ? -180 : 0, D, E, (P = depth()), castL, castR) }; /* v2: light, shade and its shadow follow the page's angle */
         setTimeout(function () { t.style.zIndex = 50 + k; }, D / 2);
         return a.finished.then(function () {
             if (fwd) L.innerHTML = S[to].l; else R.innerHTML = S[to].r;
@@ -1109,17 +1989,23 @@ function readingBook(vis, atLoad) {
         return Promise.all(done);
     }
 
+    /* v2 3r: the spread it lies open on, its turns queued one after another, and a way home to the first spread */
+    var at = 0, queue = Promise.resolve();
+    function go(d, D) { queue = queue.then(function () { var i = at, j = at + d; if (j < 0 || j > N - 1) return; at = j; return flip(i, j, D, 0); }).catch(function () {}); return queue; }
+    vis.home = function () { queue = queue.then(function () { var i = at; if (!i) return; at = 0; return leaf(i, 0, 900, 0); }).catch(function () {}); return queue; };
     first.then(function () { return new Promise(function (r) { setTimeout(r, 300); }); }).then(open).then(async function () {
-        for (;;) {
-            await pause(1400); await flip(0, 1, 1100, 0);
-            await pause(1300); await flip(1, 2, 1100, 0);
-            await pause(1100); await flip(2, 5, 800, 170);
-            await pause(1900); await flip(5, 0, 720, 120);
+        for (var lap = 0; ; lap++) { /* v2: one stiff page at a time, forward to the last spread, then back to the first */
+            while (at < N - 1) { await pause(at || lap ? 1100 : 700); await go(1, 1300); } /* v2 3r: by the spread it is on */
+            await pause(800);
+            while (at > 0) { await pause(900); await go(-1, 1150); }
         }
     });
 }
-readingBook(document.querySelector('.offer .vis'), false);
-(function () { var h = document.querySelector('.opener .hflip'); if (h && getComputedStyle(h).display !== 'none') readingBook(h, true); })();
+(function () { var o = document.querySelector('.offer .vis'); if (o) readingBook(o, false); })(); /* v2: the old pricing card is gone */
+(function () { var b = document.querySelector('.pfp .flipbook'); if (b) readingBook(b, true, true); })(); /* v2: the pricing book is the hero's reading book (build.py 3i, 3p) */
+(function () { var t = document.querySelector('.pfp .pr-hang'); if (!t) return; if (!('IntersectionObserver' in window)) { t.classList.add('swing'); return; }
+    var io = new IntersectionObserver(function (es) { if (es[0].isIntersecting) { t.classList.add('swing'); io.disconnect(); } }, { threshold: .6 }); io.observe(t); })(); /* v2: the tag swings in */
+(function () { var h = document.querySelector('.opener .hflip'); if (h && getComputedStyle(h).display !== 'none') readingBook(h, true, true); })();
 /* Hero. Each print's box is its frame in the book. At e = 0 it rests on the desk around the words (moved,
    turned, resized, white border, shadow). At e = 1 it lies in the page, tilted with the book in the same
    3D space. transform-origin is 0 0, so the book part is translate(O) rotateX(a) translate(-O), with O the
@@ -1284,11 +2170,12 @@ readingBook(document.querySelector('.offer .vis'), false);
    Over the green it steps away on the way down and returns on the way up. */
 (function () { var n = document.querySelector('nav'), o = document.querySelector('.opener'), last = scrollY / (window.ZF || 1);
     function f() {
-        var z = window.ZF || 1, y = scrollY / z, green = !!o && o.getBoundingClientRect().bottom / z > n.offsetHeight;
+        var z = window.ZF || 1, y = scrollY / z, green = !!o && o.getBoundingClientRect().bottom / z > n.offsetHeight, pg = document.querySelector('.pfg'), pgr = pg && pg.getBoundingClientRect();
+        green = green || (!!pgr && pgr.top / z <= n.offsetHeight && pgr.bottom / z > n.offsetHeight); /* v2: the green pricing too */
         n.classList.toggle('on-green', green);
         var hw = document.getElementById('how'), hr = hw && hw.getBoundingClientRect();
         n.classList.toggle('on-white', !!hr && hr.top / z <= n.offsetHeight && hr.bottom / z > n.offsetHeight);
-        if (Math.abs(y - last) > 4) { n.classList.toggle('away', green && y > last && y > n.offsetHeight); last = y; }
+        if (Math.abs(y - last) > 4) { n.classList.toggle('away', y > last && y > n.offsetHeight) /* v2: away on the way down everywhere */; last = y; }
     } f(); addEventListener('scroll', f, { passive: true }); })();
 </script>
 <script>
@@ -1417,7 +2304,8 @@ readingBook(document.querySelector('.offer .vis'), false);
         /* full strength on the green; past the green it drops to 65% so it reads as light on the
            paper, not a smudge (boss 30 Nov: "after hero section reduce the shadow lil more so it won't be harsh") */
         var g = green ? Math.round(green.getBoundingClientRect().bottom) : innerHeight;
-        sky.style.webkitMaskImage = sky.style.maskImage = g >= innerHeight ? '' : 'linear-gradient(#000 ' + Math.round(g / z) + 'px, rgba(0, 0, 0, .65) ' + (Math.round(g / z) + 96) + 'px)'; /* 65% past the green (boss 30 Nov: a third too faint, 70% a bit much; 1 Dec: 55% "increase lil bit") */
+        sky.style.webkitMaskImage = sky.style.maskImage = g >= innerHeight ? '' : 'linear-gradient(#000 ' + Math.max(0, Math.round(g / z)) + 'px, transparent ' + Math.max(0, Math.round(g / z)) + 'px)'; /* v2: none past the green (boss 2 Dec: one white after the hero) */
+        onScreen = onScreen && g > 0;
         if (onScreen) kick();
     }
     clip(); addEventListener('scroll', clip, { passive: true }); addEventListener('resize', clip);
@@ -1429,5 +2317,998 @@ readingBook(document.querySelector('.offer .vis'), false);
     all.forEach(function (d) { d.addEventListener('toggle', function () { if (d.open) all.forEach(function (o) { if (o !== d && o.open) o.open = false; }); }); });
 })();
 </script>
+<script>
+/* v2 hero: scroll to fit (boss 2 Dec: "we do the prev effect only, scroll to fit ... four photos coming and fitting the
+   book, not three, and while scroll all 4 should strike at same time. At the behind the book some colors glimmers,
+   shimmers, star effects will happen like magical book, delightment"). Built by build.py step 3p from this file.
+   Desktop only (html.fit: 901 px and wider, no reduced motion; phones and reduced motion keep the plain reading book).
+   The four photos of the reading book's first spread lie on the green as prints, two left of the words and two right.
+   On load they bloom in like the pieces on ente.com's hero (hoverart.js: rise from below on a soft spring with one small
+   overshoot, lower ones first in a short ripple), then float with a slow bob and a little sway and lean against the
+   cursor by their depth. Scrolling pins the book in the middle of the screen and carries all four on ONE shared
+   progress along their arcs into the empty frames: they lift, travel and press down together and hit the page in the
+   same frame. Light swells from behind the book (a white rim, slow rays, stars that pop out round its edges; the warm
+   gold and yellow bloom was removed, boss 3 Dec: "remove this golden splash"), the sticker edges melt, the prints
+   become the page, and the reading book takes over and turns its pages. Scrolling back sends the book home to its
+   first spread and peels the four up together.
+   2 Dec QA (second pass): a print that shows never lies on the headline, the field, the link or the nav. When the way
+   home would cross them (a jump to the top, a quick scroll back), the prints do not fly over the words: they fade where
+   they are (or the book's photos fade out of its frames) and bloom back on the desk once the scroll comes to rest. The
+   desk drifts with the flight itself (in step with the scroll once it settles), so a fast scroll never piles the prints
+   up at the top; it stays under the nav while the nav is down; and the light behind the book goes out as soon as it
+   would reach the words. At the handover the book's photos come up under the prints, then the prints fade off them,
+   so no edge of a photo changes in a single frame (Safari drew the momos print's right edge half a pixel short). */
+(function () {
+    var root = document.documentElement;
+    if (!root.classList.contains('fit') || window.heroFitOn) return;
+    window.heroFitOn = true; /* once only: build.py 3h also inlines every parts/*.js, so this file can be on the page twice */
+    var box = document.querySelector('.opener'), vis = box && box.querySelector('.hflip'), sp = vis && vis.querySelector('.spread');
+    var hero = box && box.querySelector('.hero'), run = box && box.querySelector('.bookrun'), pin = box && box.querySelector('.bookpin');
+    var h1 = hero && hero.querySelector('h1'), L = sp && sp.querySelector('.leaf.l'), R = sp && sp.querySelector('.leaf.r');
+    if (!sp || !hero || !run || !pin || !h1 || !L || !R || !window.requestAnimationFrame) { root.classList.remove('fit'); return; }
+    var wide = matchMedia('(min-width: 901px)'), nav = document.querySelector('nav');
+
+    /* the desk: [side (0 left, 1 right), u across the side's free space (0 at the screen edge, 1 by the words), v down
+       the green between the nav and the book, size, tilt, depth (bigger reads closer: more lean), kx and ky (the shape
+       of its path: above 1 that part of the way is covered early, below 1 late), stacking, and a wait (how far into the
+       flight it keeps to its desk before it sets off; 0 if left out)].
+       Boss 2 Dec on the first desk ("these 4 photos' stroke and sizes and rotation and placement look off"): one print
+       system, so all four have the same area, the same thin white edge and one soft shadow, and they sit mirrored round
+       the words: a high pair and a low pair at the same heights and the same distance in from each side, tilted gently
+       and mirrored (-5 / +5 high, +4 / -4 low). The paths are set so that the four never cross on their way in: the two
+       going to the far column of the left page slide across low and early, while the others hang back and drop in last.
+       2 Dec QA: the trip print (top right) slid over the Import pill on its way across; it now drops a little sooner and
+       crosses a little later, and the momos print below it drops into its page first and slides last, so it is out of
+       the trip's way (42 path shapes measured: at 1280, 1512 and 1920 no print touches the words, pill or link, down or back up).
+       2 Dec QA, second pass: measured on the exact corners, the trip still grazed the field at 1280 (by up to 9 px, the
+       float decides which frame) and crossed the momos print at 1920. Now the trip waits on its desk for the first 30% of
+       the flight (up to 50% in windows narrower than 1280) while the words scroll up past it, then crosses early and drops; the momos print drops into its page at
+       once and slides across last. Measured on the settled scroll at 1280x720, 1366x768, 1440x900, 1512x860, 1728x1117,
+       1920x1080 and 2560x1440: every print keeps at least 14 px off the words, the field and the link, and the four keep
+       at least 14 px apart (they were -9 px and -20 px). With the nav down they keep 9 px off the words and the nav
+       from 1100 up. Still short: 901x700, where the first headline line is wider than the room the trip crosses. */
+    var DESK = {
+        'delhi-minar':  [0, .5, .1, 1, -5, .8, .9, .55, 1],
+        'delhi-selfie': [0, .62, .9, 1, 4, .55, 1.6, 1.8, 2],
+        'delhi-trip':   [1, .5, .1, 1, 5, .6, 2.4, 1.2, 4, .3],
+        'delhi-momos':  [1, .62, .9, 1, -4, .9, .1, 7, 3]
+    };
+    var HOV = .06; /* how much bigger a print looks lifted up (the live page had .16; four side by side must not overlap) */
+    var P = [];
+    [[L, 0], [R, 1]].forEach(function (q) {
+        [].forEach.call(q[0].children, function (ph) {
+            if (!ph.classList.contains('ph')) return;
+            var im = ph.querySelector('img'), src = im && im.getAttribute('src'), name = src ? src.replace(/^.*\//, '').replace(/\.[a-z]+$/i, '') : '', c = ph.style;
+            var k = DESK[name] || [P.length % 2, .5, P.length < 2 ? .25 : .8, .9, P.length % 2 ? 5 : -5, .7, 1, 1, P.length + 1];
+            P.push({ i: P.length, page: q[1], fx: parseFloat(c.getPropertyValue('--x')) / 100, fy: parseFloat(c.getPropertyValue('--y')) / 100,
+                fw: parseFloat(c.getPropertyValue('--w')) / 100, fh: parseFloat(c.getPropertyValue('--h')) / 100, src: src,
+                side: k[0], u: k[1], v: k[2], k: k[3], r: k[4], dep: k[5], kx: k[6], ky: k[7], zi: k[8], dl: k[9] || 0,
+                ph: (P.length * 2.39 + .7) % 6.283, wf: .62 + P.length * .09 });
+        });
+    });
+    if (!P.length) { root.classList.remove('fit'); return; }
+
+    /* the prints, over the spread (not inside it: the spread carries a drop-shadow filter) */
+    var layer = document.createElement('div');
+    layer.className = 'fitp'; layer.setAttribute('aria-hidden', 'true');
+    P.forEach(function (d) {
+        var el = document.createElement('i'); el.className = 'fp'; el.style.zIndex = d.zi;
+        el.innerHTML = '<i class="stk"><img src="' + d.src + '" alt="" decoding="async"><i class="gl"><i></i></i></i>';
+        layer.appendChild(el);
+        d.el = el; d.stk = el.firstChild; d.img = el.querySelector('img'); d.gl = el.querySelector('.gl i');
+    });
+    vis.appendChild(layer);
+
+    /* the magic behind the book, drawn on one canvas under the spread (a white rim, two slow ray wheels, stars; the gold
+       glow hugging the book was removed, boss 3 Dec), so nothing of it can ever cover the photos */
+    var fxe = document.createElement('div');
+    fxe.className = 'fitfx'; fxe.setAttribute('aria-hidden', 'true');
+    fxe.innerHTML = '<canvas></canvas>';
+    vis.insertBefore(fxe, sp);
+    var cv = fxe.firstChild, ctx = cv.getContext && cv.getContext('2d');
+    function rng(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+    var M = 0, G = null, stick = 0, from = 0, upto = 1, target = 0, p = 0, armed = false, on = false, heroOn = true;
+    function zr(el) { var r = el.getBoundingClientRect(), z = window.ZF || 1; return { l: r.left / z, t: r.top / z, w: r.width / z, h: r.height / z, r: r.right / z, b: r.bottom / z }; }
+    /* what a print must keep clear of: every line of the headline (its words, not the h1's box), the field and the link */
+    function obstacles() {
+        var z = window.ZF || 1, sy = scrollY / z, out = [], tw = document.createTreeWalker(h1, NodeFilter.SHOW_TEXT);
+        for (var n; (n = tw.nextNode());) { var rg = document.createRange(); rg.selectNodeContents(n); [].forEach.call(rg.getClientRects(), function (q) { if (q.width) out.push({ l: q.left / z, r: q.right / z, t: q.top / z + sy, b: q.bottom / z + sy }); }); }
+        [hero.querySelector('.album'), hero.querySelector('.linkbtn')].forEach(function (el) { if (el) { var q = zr(el); out.push({ l: q.l, r: q.r, t: q.t + sy, b: q.b + sy }); } });
+        if (!out.length) { var q = zr(h1); out.push({ l: q.l, r: q.r, t: q.t + sy, b: q.b + sy }); }
+        return out;
+    }
+    function measure() {
+        var z = window.ZF || 1, sy = scrollY / z, iw = innerWidth / z;
+        var vr = zr(vis), lr = zr(L), rr = zr(R), pr = zr(pin), rn = zr(run);
+        /* each print's box IS its frame in the book (in the book's own px, so it lands on the page photo exactly) */
+        P.forEach(function (d) {
+            var q = d.page ? rr : lr;
+            d.l = q.l - vr.l + d.fx * q.w; d.t = q.t - vr.t + d.fy * q.h; d.w = d.fw * q.w; d.h = d.fh * q.h;
+            var s = d.el.style; s.left = d.l + 'px'; s.top = d.t + 'px'; s.width = d.w + 'px'; s.height = d.h + 'px';
+        });
+        var runTop = rn.t + sy, bookTop = runTop + (vr.t - pr.t);
+        stick = runTop - (parseFloat(getComputedStyle(pin).top) || 0); /* the scroll where the book pins */
+        from = stick * .12;                                              /* the prints are picked up early in the scroll */
+        var strike = Math.max(from + 60, stick - 24);                    /* and are carried in just before it pins */
+        upto = from + (strike - from) / .6;                              /* ease(.6) = .74: three quarters in, they finish by themselves */
+        /* the desk: on each side, the free green between the screen edge and whatever sits at the print's own height (a
+           line of the headline, the field, the link), from under the nav to above the book. Sizes come from the room
+           beside the headline, so the four keep one scale; then each one fits its own spot. */
+        var obs = obstacles(), top = (nav ? nav.offsetHeight : 72) + 24, bot = bookTop - 28, H = Math.max(160, bot - top);
+        OBS = obs;
+        var edge = 48, gap = 44, pad = 14, tl0 = 1e9, tr0 = -1e9;
+        obs.forEach(function (o) { tl0 = Math.min(tl0, o.l); tr0 = Math.max(tr0, o.r); });
+        var zw = Math.max(80, Math.min(tl0 - gap - edge, iw - edge - tr0 - gap));
+        var base = Math.max(64, Math.min(zw * .7, H * .31, 220));
+        P.forEach(function (d) {
+            var ar = d.h / d.w, ta = Math.abs(d.r) * Math.PI / 180;
+            var dw = base * d.k / Math.sqrt(ar), dh, bw, bh, z0, z1, cy; /* the same area for every print, so a tall one weighs the same as a square */
+            for (var g = 0; g < 3; g++) {
+                dh = dw * ar; bw = dw * Math.cos(ta) + dh * Math.sin(ta) + 2 * pad; bh = dw * Math.sin(ta) + dh * Math.cos(ta) + 2 * pad;
+                cy = top + bh / 2 + d.v * Math.max(0, H - bh);
+                var lo = -1e9, hi = 1e9;
+                obs.forEach(function (o) { if (o.b > cy - bh / 2 - 8 && o.t < cy + bh / 2 + 8) { if (d.side) lo = Math.max(lo, o.r + gap); else hi = Math.min(hi, o.l - gap); } });
+                z0 = d.side ? Math.max(lo, iw / 2 + 140) : edge; z1 = d.side ? iw - edge : Math.min(hi, iw / 2 - 140);
+                var f = Math.min(1, (z1 - z0) / bw, H / bh); if (f >= 1) break; dw *= f * .98;
+            }
+            var uu = d.side ? 1 - d.u : d.u;
+            d.dx0 = z0 + bw / 2 + uu * Math.max(0, z1 - z0 - bw);
+            d.dy0 = cy;
+            d.s = dw / d.w; d.bw = bw; d.bh = bh;
+            d.minY = 12 + Math.hypot(dw, dh) / 2; /* a waiting print never leaves the top of the screen, nor goes under the nav while it is down */
+            d.wt = d.dl ? d.dl + .2 * clamp((1280 - iw) / 180) : 0; /* the wait, a little longer in a narrow window, where the words reach further out */
+            d.rise = Math.max(56, Math.min(96, H * .12)); /* how far below its spot it starts its bloom */
+        });
+        /* the burst canvas: the book plus a margin all round (CSS, from --pg); its pixels are set when it plays */
+        var fr = zr(fxe); M = vr.l - fr.l;
+        G = { w: vr.w, h: vr.h, m: M, k: vr.w / 1000, bk: G && G.bk };
+    }
+
+    /* scroll: 0 with the prints on the desk, 1 with them in the book; the value glides */
+    function onScroll() { target = Math.min(1, Math.max(0, (scrollY / (window.ZF || 1) - from) / Math.max(1, upto - from))); kick(); }
+    function ease(k) { return k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; }
+    function unease(v) { v = Math.min(1, Math.max(0, v)); return v < .5 ? Math.cbrt(v / 4) : 1 - Math.cbrt(2 * (1 - v)) / 2; }
+    function scrollOf(e, sy) { return Math.min(sy, from) + unease(e) * (upto - from); } /* the scroll that puts the prints at e: the desk drifts with the flight */
+    function clamp(v) { return Math.min(1, Math.max(0, v)); }
+    function smooth(v) { v = clamp(v); return v * v * (3 - 2 * v); }
+    function rise(e) { var k = clamp(e / .18); return 1 - (1 - k) * (1 - k); } /* lifted off the desk in the first stretch */
+
+    /* ONE flight for all four (so they strike in the same frame): e how far along (desk 0, frame 1), lf how high */
+    var st = { e: 0, lf: 0, v: 0, want: false, inn: false, hit: 0, kb: 1 };
+    var swapped = false, homing = false, homed = false, relAt = 0;
+    function gate() { try { vis.dispatchEvent(new Event('bookgate')); } catch (e) {} }
+    function hold(h) { if (vis.hold !== h) { vis.hold = h; gate(); } }
+    function flight(es, now, dt, et) {
+        var moving = false;
+        if (!armed) { st.want = es >= .75; st.e = st.want ? 1 : es; st.v = 0; st.lf = st.want ? 0 : rise(st.e); }
+        else if (es >= .75 && et >= .6 && !st.want) { /* three quarters in, they finish by themselves: over their frames, then down */
+            st.want = true; st.f0 = now; st.e0 = st.e; st.lf0 = st.lf; st.T = .5 + .4 * (1 - st.e);
+        } else if (et < .6 && st.want) st.want = false; /* scrolled back: called off at once, so no strike lands while the words come back */
+        if (st.want) {
+            var q = clamp((now - st.f0) / 1000 / st.T), tq = clamp(q / .75);
+            st.e = st.e0 + (1 - st.e0) * (1 - Math.pow(1 - tq, 3)); /* arrive over the frames */
+            st.lf = st.lf0 * (1 - q * q * q);                        /* stay up, then fall fast */
+            st.v = 0;
+            if (q < 1) moving = true; else { st.e = 1; st.lf = 0; }
+        } else { /* follow the scroll; scrolled back, they lift off the page again (the peel) */
+            var w = Math.abs(es - st.e) > .06 ? 14 : 30, s = dt / 1000, n = Math.max(1, Math.ceil(s / .008)), hh = s / n;
+            for (var i = 0; i < n; i++) { st.v += (w * w * (es - st.e) - 2 * w * st.v) * hh; st.e += st.v * hh; }
+            if (st.e > 1) { st.e = 1; st.v = 0; }
+            if (Math.abs(es - st.e) < .001 && Math.abs(st.v) < .01) { st.e = es; st.v = 0; } else moving = true;
+            var gh = rise(st.e); st.lf += (gh - st.lf) * (1 - Math.exp(-dt / 80));
+            if (Math.abs(gh - st.lf) < .002) st.lf = gh; else moving = true;
+        }
+        if (st.e >= 1 && st.lf <= 0 && !st.inn) { /* the strike */
+            st.inn = true; st.fresh = true; st.hit = armed ? now : 0;
+            if (st.hit) burst(now);
+        } else if ((st.e < .97 || st.lf > .05) && st.inn) { st.inn = false; st.fresh = false; st.hit = 0; }
+        /* the white sticker edge stays through the press and the glint, then melts away (.7 to 1.05 s); lifted, it
+           grows back in a moment instead of popping */
+        var t = st.hit ? (now - st.hit) / 1000 : 9, kt = st.e < 1 || st.lf > 0 ? 1 : st.hit ? 1 - clamp((t - .7) / .35) : 0;
+        if (kt > st.kb) { st.kb += (kt - st.kb) * (1 - Math.exp(-dt / 70)); if (kt - st.kb < .004) st.kb = kt; else moving = true; } else st.kb = kt;
+        if (st.hit && t < 1.2) moving = true;
+        if (st.lf > .001 && st.e > 0) moving = true;
+        return moving;
+    }
+
+    /* ---- keeping clear. The things a print must never lie on, on screen this frame (CSS px): the headline's lines, the
+       field and the link (kept from measure, in page px) and the nav's logo and button while the nav is down. A print's
+       four corners are worked out from the same numbers it is drawn with, through the layer's perspective. ---- */
+    var OBS = [], VIEW = null, LV = null, PERSP = window.DOMMatrix ? new DOMMatrix([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, -1 / 1600, 0, 0, 0, 1]) : null;
+    function poly(o) { return [[o.l, o.t], [o.r, o.t], [o.r, o.b], [o.l, o.b]]; }
+    function view(sy) {
+        var z = window.ZF || 1, ih = innerHeight / z, out = [];
+        OBS.forEach(function (o) { var t = o.t - sy, b = o.b - sy; if (b > -40 && t < ih + 40) out.push(poly({ l: o.l, r: o.r, t: t, b: b })); });
+        if (nav) [].forEach.call(nav.querySelectorAll('a, button'), function (e) { var r = e.getBoundingClientRect(); if (r.width && r.bottom > 0) out.push(poly({ l: r.left / z, r: r.right / z, t: r.top / z, b: r.bottom / z })); });
+        return out;
+    }
+    function quadOf(d, q) {
+        var m = new DOMMatrix().translate(LV.w / 2, LV.h / 2).multiply(PERSP).translate(-LV.w / 2, -LV.h / 2).translate(d.l, d.t);
+        if (!q.flat) m = m.translate(q.cx + q.px, q.cy + q.py).rotate(q.r).scale(q.sc).rotate(q.h * 14, 0, 0).rotate(0, q.h * q.tl * 9, 0).translate(-q.cx, -q.cy);
+        return [[0, 0], [d.w, 0], [d.w, d.h], [0, d.h]].map(function (c) { var p = m.transformPoint(new DOMPoint(c[0], c[1], 0, 1)); return [LV.l + p.x / p.w, LV.t + p.y / p.w]; });
+    }
+    function gap(A, B) { /* the gap between two convex shapes along the best separating axis; below 0 they overlap */
+        var best = -1e9;
+        [A, B].forEach(function (S) { for (var i = 0; i < S.length; i++) {
+            var p = S[i], q = S[(i + 1) % S.length], ax = -(q[1] - p[1]), ay = q[0] - p[0], n = Math.hypot(ax, ay) || 1, a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9;
+            A.forEach(function (v) { var k = (v[0] * ax + v[1] * ay) / n; a0 = Math.min(a0, k); a1 = Math.max(a1, k); });
+            B.forEach(function (v) { var k = (v[0] * ax + v[1] * ay) / n; b0 = Math.min(b0, k); b1 = Math.max(b1, k); });
+            best = Math.max(best, b0 - a1, a0 - b1);
+        } });
+        return best;
+    }
+    function clearOf(Q, list, mg) { for (var i = 0; i < list.length; i++) if (gap(Q, list[i]) < mg) return false; return true; }
+    function deskAt(d, sg, navB, e) { /* the offsets from a print's frame to its desk spot: the desk drifts up at half the scroll
+           and never leaves the top of the screen; while the nav is down the whole desk steps down with it, all four
+           together, so none of them goes under the nav and none is pushed onto another */
+        var push = 0; P.forEach(function (q) { push = Math.max(push, navB + q.minY - Math.max(q.minY, q.dy0 - .5 * sg)); });
+        if (e) push *= 1 - smooth((d.wt ? clamp((e - d.wt) / (1 - d.wt)) : e) / .5); /* eased off as the print leaves its desk, so the flight keeps its shape */
+        return [d.dx0 - (LV.l + d.l + d.w / 2), Math.max(d.minY, d.dy0 - .5 * sg) + push - (LV.t + d.t + d.h / 2)];
+    }
+    /* the rest of the way home, from where the prints are now to where the scroll will settle them: clear of everything? */
+    function homeClear(now, sy, navB, e0, h0) {
+        var N = 12, et = ease(target), ok = true;
+        for (var k = 0; k <= N && ok; k++) {
+            var e = e0 + (et - e0) * k / N, sg = scrollOf(e, sy), h = k ? rise(e) : h0;
+            P.forEach(function (d) { if (!ok) return; var o = deskAt(d, sg, navB, e); if (!clearOf(quadOf(d, pose(d, e, h, now, o[0], o[1])), VIEW, 4)) ok = false; });
+        }
+        return ok;
+    }
+    /* the way back when it is not clear: aw 1, the prints fade where they are; 2, out of sight (or the book's photos
+       fading out of its frames) until the scroll comes to rest; 3, they bloom back on the desk, where the scroll puts them */
+    var aw = 0, awT = 0, vo = 1, tg0 = -1, tgAt = 0, outRv = 0, inRv = 0, inK = 1, prevSy = 0;
+    function settle(es) { st.want = false; st.inn = false; st.fresh = false; st.hit = 0; st.e = es; st.v = 0; st.lf = rise(es); st.kb = 1; }
+    function goAway(now, fade) { aw = fade ? 1 : 2; awT = now; if (!fade) vo = 0; }
+
+    /* the bloom on load and the idle float */
+    var mx = 0, my = 0, tmx = 0, tmy = 0, bloom0 = 0, lastNow = 0, raf = 0, lastSh = [];
+    addEventListener('pointermove', function (e) { if (e.pointerType && e.pointerType !== 'mouse') return; tmx = e.clientX / innerWidth - .5; tmy = e.clientY / innerHeight - .5; kick(); }, { passive: true });
+    /* where a print is at flight e and lift h (its offsets from its frame to its desk spot are dx, dy) */
+    function pose(d, e, h, now, dx, dy) {
+        var desk = 1 - smooth(e / .14), now_s = now / 1000, w = d.wt ? clamp((e - d.wt) / (1 - d.wt)) : e; /* w: how far along its own path (a print with a wait keeps to its desk a while) */
+        var fy = Math.sin(now_s * d.wf + d.ph) * (2 + d.dep * 2.5), fr = Math.sin(now_s * d.wf * .8 + d.ph * 1.3) * (.9 + d.dep * .9);
+        var ox = -mx * 22 * d.dep * desk, oy = (fy - my * 12 * d.dep) * desk + d.by;
+        var dr = Math.sin(now / 1080 + d.i * 2) * h, db = Math.sin(now / 1350 + d.i) * h; /* drifting on the air */
+        return { e: e, h: h, desk: desk, tl: d.side ? 1 : -1, flat: e >= 1 && h <= 0,
+            r: d.r * (.88 * (1 - e) + .12 * Math.min(1, h + (1 - e))) + dr * 2 + fr * desk,
+            sc: (d.s + (1 - d.s) * e) * (1 + HOV * h), cx: d.w / 2, cy: d.h / 2 * (1 - e), /* it turns about its middle on the desk and about its top edge over its frame */
+            px: dx * Math.pow(1 - w, d.kx) + ox, py: dy * Math.pow(1 - w, d.ky) + db * 5 + oy };
+    }
+    function place(d, now, dt) {
+        var e = st.e, h = st.lf, kb = st.kb, t = st.hit ? (now - st.hit) / 1000 : 9;
+        /* bloom: from below its spot, a soft spring (one small overshoot), solid within about a tenth of a second */
+        if (d.a == null) { d.a = 0; d.by = d.rise; d.vy = 0; }
+        if (bloom0 && now - bloom0 >= d.delay * 1000) {
+            var n = Math.max(1, Math.ceil(dt / 8)), s = dt / 1000 / n;
+            for (var i = 0; i < n; i++) { d.vy += (-90 * d.by - 12.3 * d.vy) * s; d.by += d.vy * s; }
+            d.a += (1 - d.a) * (1 - Math.exp(-24 * dt / 1000));
+            if (Math.abs(d.by) < .05 && Math.abs(d.vy) < .05 && d.a > .999) { d.by = 0; d.vy = 0; d.a = 1; d.done = true; }
+        }
+        var q = pose(d, e, h, now, d.dx, d.dy), desk = q.desk, r = q.r, sc = q.sc, cx = q.cx, cy = q.cy, px = q.px, py = q.py, tl = q.tl, flat = q.flat;
+        d.el.style.transform = flat ? 'none' : 'translate(' + (cx + px).toFixed(2) + 'px,' + (cy + py).toFixed(2) + 'px) rotate(' + r.toFixed(3) + 'deg) scale(' + sc.toFixed(4) + ') ' +
+            'rotateX(' + (h * 14).toFixed(2) + 'deg) rotateY(' + (h * tl * 9).toFixed(2) + 'deg) translate(' + (-cx).toFixed(2) + 'px,' + (-cy).toFixed(2) + 'px)';
+        d.el.style.willChange = flat ? 'auto' : 'transform';
+        /* the last word on showing: a print whose spot this frame is on the words, the field, the link or the nav is not drawn */
+        var op = d.a * vo * inK; d.cut = false;
+        if (op > .004 && VIEW && !clearOf(quadOf(d, q), VIEW, 0)) { d.cut = true; op = 0; }
+        d.el.style.opacity = op >= 1 ? '1' : op.toFixed(3);
+        var kk = kb * kb * (3 - 2 * kb);
+        var b = (6 / sc * kk).toFixed(2) + 'px', ir = (3 / sc * kk).toFixed(2) + 'px', br = (9 / sc * kk).toFixed(2) + 'px';
+        if (d.b !== b) { d.b = b; d.el.style.setProperty('--b', b); d.el.style.setProperty('--ir', ir); d.el.style.borderRadius = br; d.stk.style.background = kk > 0 ? '' : 'transparent'; }
+        /* shadows: a soft one under it on the desk, soft and far below up in the air, tight once it is pressed down */
+        var contact = clamp(h / .2), soft = contact * (.3 + .35 * (1 - h)) * .62, hard = (1 - contact) * .55 * .62 * kk * smooth((e - .55) / .4), lay = (1 - contact) * desk * .32; /* on the desk one soft shadow; the tight one only once it is down on the page */
+        var qx = d.l + cx + px, qy = d.t + cy + py, ins = Math.min(qx, G.w - qx, qy, G.h - qy);
+        var m = clamp((ins + 40) / 60), col = Math.round(10 + 30 * m) + ',' + Math.round(20 + 10 * m) + ',' + Math.round(14 + 6 * m), sh = [];
+        if (soft > .004) sh.push((28 * h / sc).toFixed(1) + 'px ' + (50 * h / sc).toFixed(1) + 'px ' + ((14 + 14 * h) / sc).toFixed(1) + 'px ' + (-4 / sc).toFixed(1) + 'px rgba(' + col + ',' + soft.toFixed(3) + ')');
+        if (lay > .004) sh.push('0px ' + (12 / sc).toFixed(1) + 'px ' + (24 / sc).toFixed(1) + 'px ' + (-8 / sc).toFixed(1) + 'px rgba(' + col + ',' + lay.toFixed(3) + ')');
+        if (hard > .004) sh.push((1 / sc).toFixed(1) + 'px ' + (2 / sc).toFixed(1) + 'px ' + (2 / sc).toFixed(1) + 'px rgba(' + col + ',' + hard.toFixed(3) + ')');
+        var shs = sh.length ? sh.join(', ') : 'none';
+        if (lastSh[d.i] !== shs) { lastSh[d.i] = shs; d.el.style.boxShadow = shs; }
+        glint(d, e, h, t, now);
+        return !d.done;
+    }
+    /* the window's reflection on the glossy sticker (the live page's shimmer): rides the tilt in the air, and gives one
+       crisp glint from the top left as it is pressed down */
+    function glint(d, e, h, t, now) {
+        var g = d.gl, u = 1, a = 0;
+        if (h > 0) { u = .22 + .07 * Math.sin(now / 900 + d.i * 2.1) * h + .78 * (1 - h) * (1 - h * .35); a = .9 * clamp(h / .12); }
+        if (st.hit && e >= 1 && h <= 0 && t < .62) { var k = clamp((t - .06) / .44); k = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; u = k; a = Math.sin(Math.PI * clamp((t - .06) / .44)) * .75 + .05; }
+        if (a < .01 || u <= 0 || u >= 1) { if (g.style.opacity !== '0') g.style.opacity = '0'; return; }
+        var w = d.w, H = d.h, bw = .5 * w, tall = (H + w) * 1.3, reach = bw / 2 + H * .5 * .45 + w * .5;
+        g.style.width = bw.toFixed(1) + 'px'; g.style.height = tall.toFixed(1) + 'px';
+        g.style.marginLeft = (-bw / 2).toFixed(1) + 'px'; g.style.marginTop = (-tall / 2).toFixed(1) + 'px';
+        g.style.transform = 'translateX(' + ((u * 2 - 1) * reach).toFixed(1) + 'px) rotate(24deg)';
+        g.style.opacity = (a * .32).toFixed(3);
+    }
+
+    /* ---- the burst: about two seconds of light from behind the book, then a few faint twinkles. Everything is drawn
+       from textures made once (the rim round the book's outline, two ray wheels, a star and a glint per colour), so a
+       frame is a handful of image draws. The canvas only holds pixels while it plays. Boss 3 Dec: the golden glow
+       round the outline is removed ("remove this golden splash"). ---- */
+    var fx = { t0: 0, on: false, n: 0, parts: [], k: 1 }, TX = null;
+    function fxClear() { /* no line of the headline, no field, no link on screen inside the canvas */
+        var z = window.ZF || 1, fr = zr(fxe), sy = scrollY / z, ih = innerHeight / z;
+        for (var i = 0; i < OBS.length; i++) { var o = OBS[i], t = o.t - sy, b = o.b - sy; if (b > 0 && t < ih && o.r > fr.l && o.l < fr.r && b > fr.t && t < fr.b) return false; }
+        return true;
+    }
+    function fxOff() { fx.on = false; cv.width = cv.height = 1; }
+    var COLS = [['255,255,255', '255,251,224'], ['254,213,0', '255,244,170'], ['255,190,60', '255,236,180'], ['170,245,205', '236,255,244']];
+    function cnv(w, h) { var c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; }
+    /* the book's outline round the spread (boards included), in px from the spread's centre */
+    function outline(c, ox, oy, s) {
+        var x = ox + (-G.w / 2 - 10) * s, y = oy + (-G.h / 2 - 6) * s, w = (G.w + 20) * s, h = (G.h + 20) * s, r = 8 * s;
+        c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
+    }
+    /* light round the outline: only the shadow of a shape drawn far off the canvas lands on it */
+    function glowTex(passes) {
+        var s = .5, E = G.h * .62, c = cnv((G.w + 2 * E) * s, (G.h + 2 * E) * s), g = c.getContext('2d');
+        passes.forEach(function (q) { for (var k = 0; k < (q[2] || 1); k++) {
+            g.save(); g.shadowColor = q[1]; g.shadowBlur = q[0] * G.h * s; g.shadowOffsetX = 20000; g.fillStyle = '#000';
+            outline(g, c.width / 2 - 20000, c.height / 2, s); g.fill(); g.restore(); } });
+        c.s = s; return c;
+    }
+    /* a ray wheel: uneven soft beams (fixed numbers), dark in the middle (behind the book anyway), brightest just past the
+       book's edge, gone at the rim */
+    function wheelTex(seed, col, n, a0) {
+        var T = 1024, o = T / 2, c = cnv(T, T), g = c.getContext('2d'), rnd = rng(seed), step = Math.PI * 2 / n;
+        var grad = function (a) { var q = g.createRadialGradient(o, o, 0, o, o, o); q.addColorStop(0, 'rgba(' + col + ',0)'); q.addColorStop(.36, 'rgba(' + col + ',0)');
+            q.addColorStop(.6, 'rgba(' + col + ',' + a + ')'); q.addColorStop(.74, 'rgba(' + col + ',' + (a * .7).toFixed(3) + ')'); q.addColorStop(1, 'rgba(' + col + ',0)'); return q; };
+        for (var k = 0; k < n; k++) {
+            var cc = k * step + step * (.2 + rnd() * .6), w = step * (.06 + rnd() * .12), a = a0 * (.4 + rnd() * .6);
+            [[1, .6], [1.9, .26], [3.2, .12]].forEach(function (L) {
+                g.beginPath(); g.moveTo(o, o); g.arc(o, o, o, cc - w * L[0], cc + w * L[0]); g.closePath(); g.fillStyle = grad((a * L[1]).toFixed(3)); g.fill();
+            });
+        }
+        return c;
+    }
+    function spriteTex(c) {
+        var s = cnv(96, 96), g = s.getContext('2d'), o = 48;
+        var gl = g.createRadialGradient(o, o, 0, o, o, 48); gl.addColorStop(0, 'rgba(' + c[0] + ',.55)'); gl.addColorStop(.35, 'rgba(' + c[0] + ',.16)'); gl.addColorStop(1, 'rgba(' + c[0] + ',0)');
+        g.fillStyle = gl; g.fillRect(0, 0, 96, 96);
+        g.beginPath(); var R = 30, r = 3.2; /* a four-point star with curved sides */
+        for (var k = 0; k < 4; k++) { var a = k * Math.PI / 2 - Math.PI / 2, b = a + Math.PI / 2, mdl = a + Math.PI / 4;
+            if (!k) g.moveTo(o + Math.cos(a) * R, o + Math.sin(a) * R);
+            g.quadraticCurveTo(o + Math.cos(mdl) * r, o + Math.sin(mdl) * r, o + Math.cos(b) * R, o + Math.sin(b) * R); }
+        g.closePath();
+        var body = g.createRadialGradient(o, o, 0, o, o, R); body.addColorStop(0, '#fff'); body.addColorStop(.35, 'rgba(' + c[1] + ',1)'); body.addColorStop(1, 'rgba(' + c[0] + ',.9)');
+        g.fillStyle = body; g.fill();
+        var d = cnv(32, 32), h = d.getContext('2d'), dg = h.createRadialGradient(16, 16, 0, 16, 16, 16);
+        dg.addColorStop(0, '#fff'); dg.addColorStop(.22, 'rgba(' + c[1] + ',.95)'); dg.addColorStop(.5, 'rgba(' + c[0] + ',.35)'); dg.addColorStop(1, 'rgba(' + c[0] + ',0)');
+        h.fillStyle = dg; h.fillRect(0, 0, 32, 32);
+        return { star: s, dot: d };
+    }
+    function textures() {
+        var key = Math.round(G.w) + 'x' + Math.round(G.h);
+        if (TX && TX.key === key) return TX;
+        TX = { key: key,
+            rim: glowTex([[.08, 'rgba(200, 255, 222, .5)'], [.025, 'rgba(255, 255, 246, .75)']]),
+            wa: TX && TX.wa || wheelTex(7, '255, 234, 150', 22, .62), wb: TX && TX.wb || wheelTex(19, '232, 255, 228', 17, .5),
+            spr: TX && TX.spr || COLS.map(spriteTex) };
+        return TX;
+    }
+    /* a point just outside the book's edge, at u (0..1) round its outline, and the way out from there */
+    function edgePoint(u, out) {
+        var w = G.w + 20, h = G.h + 26, per = 2 * (w + h), s = u * per, x, y, nx, ny, x0 = G.m - 10, y0 = G.m - 6;
+        if (s < w) { x = x0 + s; y = y0; nx = 0; ny = -1; }
+        else if ((s -= w) < h) { x = x0 + w; y = y0 + s; nx = 1; ny = 0; }
+        else if ((s -= h) < w) { x = x0 + w - s; y = y0 + h; nx = 0; ny = 1; }
+        else { s -= w; x = x0; y = y0 + h - s; nx = -1; ny = 0; }
+        var cx = G.m + G.w / 2, cy = G.m + G.h / 2, dx = x - cx, dy = (y - cy) * 1.6, dl = Math.hypot(dx, dy) || 1; /* corners spray diagonally */
+        nx = nx * .55 + dx / dl * .45; ny = ny * .55 + dy / dl * .45; var nl = Math.hypot(nx, ny) || 1;
+        return { x: x + nx / nl * out, y: y + ny / nl * out, nx: nx / nl, ny: ny / nl };
+    }
+    function burst(now) {
+        if (!G || !ctx || ease(target) < .6 || !fxClear()) return;
+        var z = window.ZF || 1, fr = zr(fxe), bk = Math.min(2, window.devicePixelRatio || 1) * z;
+        if (fr.w * fr.h * bk * bk > 5.5e6) bk = Math.sqrt(5.5e6 / (fr.w * fr.h));
+        cv.width = Math.round(fr.w * bk); cv.height = Math.round(fr.h * bk); G.bk = cv.width / fr.w;
+        textures(); fx.t0 = now; fx.on = true; fx.n++; fx.k = 1;
+        var g = rng(41 + fx.n * 977), k = G.k, parts = [];
+        function pick() { var c = g(); return c < .3 ? 0 : c < .62 ? 1 : c < .86 ? 2 : 3; }
+        /* boss 2 Dec on the first burst ("it should spread a lot, now it's too dense and looks cramped"): fewer stars
+           over a much wider ring round the book, the far ones a beat later, all travelling outwards, so it opens like a
+           bloom over the green instead of a clump at the book's edge. R is the reach the canvas allows past the edge. */
+        var R = Math.max(80, Math.min(G.m - 34, .62 * G.h));
+        for (var i = 0; i < 30; i++) { /* stars: they pop out round the book, travel outwards and up, twinkle and fade */
+            var big = i < 5, f = big ? .15 + g() * .3 : Math.pow(g(), .75), e = edgePoint(g(), 8 + f * R * .55), sp0 = (big ? 90 + g() * 60 : 110 + g() * 170) * Math.min(1, R / 260) * k;
+            parts.push({ kind: 0, x: e.x, y: e.y, vx: e.nx * sp0 + (g() - .5) * 30 * k, vy: e.ny * sp0 - (14 + g() * 24) * k,
+                t0: big ? .02 + g() * .14 : .04 + f * .5 + g() * .16, life: big ? 1.35 + g() * .4 : .9 + g() * .8,
+                size: (big ? 26 + g() * 8 : 10 + Math.pow(g(), 2) * 14) * k, rot: (g() - .5) * 40, spin: (g() - .5) * 120,
+                tw: 4 + g() * 5, tp: g() * 6.28, c: big ? (i % 2 ? 1 : 0) : pick(), al: big ? 1 : .7 + g() * .3 });
+        }
+        for (var j = 0; j < 30; j++) { /* glitter, spread over the same ring */
+            var f2 = Math.pow(g(), .8), e2 = edgePoint(g(), 4 + f2 * R * .6), sp2 = (30 + g() * 110) * Math.min(1, R / 260) * k;
+            parts.push({ kind: 1, x: e2.x, y: e2.y, vx: e2.nx * sp2, vy: e2.ny * sp2 - 14 * k, t0: .05 + f2 * .55 + g() * .3, life: .45 + g() * .6,
+                size: (3 + g() * 4) * k, tw: 9 + g() * 9, tp: g() * 6.28, c: pick(), al: .7 + g() * .3 });
+        }
+        for (var l = 0; l < 7; l++) { /* a few faint twinkles linger, well out from the edges */
+            var e3 = edgePoint((l + g() * .6) / 7, 16 + g() * R * .6);
+            parts.push({ kind: 2, x: e3.x, y: e3.y, vx: e3.nx * 10 * k, vy: -12 * k, t0: 1.45 + l * .42 + g() * .25, life: 1 + g() * .3,
+                size: (10 + g() * 6) * k, rot: g() * 40, spin: 30, tw: 0, tp: 0, c: l % 2 ? 1 : 0, al: .6 });
+        }
+        fx.parts = parts;
+        kick();
+    }
+    function env(t, a, b, c) { if (t <= 0) return 0; if (t < a) { var k = t / a; return 1 - (1 - k) * (1 - k) * (1 - k); } if (t < b) return 1; return 1 - smooth((t - b) / (c - b)); }
+    function outq(v) { v = clamp(v); return 1 - (1 - v) * (1 - v) * (1 - v); }
+    var END = 5.4;
+    function fxTick(now, dt) {
+        if (!fx.on) return false;
+        var t = (now - fx.t0) / 1000;
+        if (t > END || !G || !TX || !fxClear()) { fxOff(); return false; }
+        if (ease(target) < .6) { fx.k -= dt / 180; if (fx.k <= 0) { fxOff(); return false; } } /* scrolled back past the landing: out in a fifth of a second */
+        var K = fx.k;
+        var bk = G.bk || 1, cx = G.m + G.w / 2, cy = G.m + G.h / 2;
+        ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
+        ctx.globalCompositeOperation = 'lighter';
+        /* the rays: two wheels turning against each other, so the beams shimmer; an ellipse round the wide book */
+        var ar = env(t, .32, .6, 2.05) * .9, rs = .9 + .16 * outq(t / 2), rx = (G.w / 2 + .58 * G.h) * rs, ry = (G.h / 2 + .58 * G.h) * rs;
+        if (ar > .005) [[TX.wa, 16, 1], [TX.wb, -11, .85]].forEach(function (q) {
+            ctx.globalAlpha = ar * q[2] * K; ctx.setTransform(bk * rx / 512, 0, 0, bk * ry / 512, bk * cx, bk * cy); ctx.rotate(q[1] * outq(t / 2.4) * Math.PI / 180); ctx.drawImage(q[0], -512, -512);
+        });
+        /* the rim: a white flash on the strike. Boss 3 Dec ("remove this golden splash, that's it"): the warm gold and
+           yellow glow that swelled from behind the spread is gone, its texture and its draw both */
+        [[TX.rim, env(t, .07, .16, .75) * .95, 1 + .022 * outq(t / .7)]].forEach(function (q) {
+            if (q[1] < .005) return; var tx = q[0], s = bk * q[2] / tx.s;
+            ctx.globalAlpha = q[1] * K; ctx.setTransform(s, 0, 0, s, bk * cx, bk * (cy + 4)); ctx.drawImage(tx, -tx.width / 2, -tx.height / 2);
+        });
+        fx.parts.forEach(function (q) {
+            var a = t - q.t0; if (a < 0 || a > q.life) return;
+            var dr = 1 - Math.exp(-2.6 * a), x = q.x + q.vx * dr / 2.6, y = q.y + q.vy * dr / 2.6, al, sc;
+            if (q.kind === 2) { sc = Math.sin(Math.PI * a / q.life); al = q.al * sc; }
+            else {
+                sc = a < .09 ? 1.3 * outq(a / .09) : 1.3 - .3 * smooth((a - .09) / .16);  /* pops out, settles */
+                if (q.tw) sc *= 1 + .2 * Math.sin(q.tw * 6.283 * a + q.tp);             /* twinkles */
+                al = q.al * clamp(a / .05) * (1 - smooth((a - q.life * .5) / (q.life * .5)));
+                if (q.kind === 1) al *= .6 + .4 * Math.sin(q.tw * 6.283 * a + q.tp);
+            }
+            if (al < .01 || sc <= 0) return;
+            var S = q.size * sc * 3.2, spr = TX.spr[q.c][q.kind === 1 ? 'dot' : 'star'], rt = q.kind === 1 ? 0 : (q.rot + q.spin * dr / 2.6) * Math.PI / 180;
+            var cs = Math.cos(rt) * bk, sn = Math.sin(rt) * bk;
+            ctx.globalAlpha = Math.min(1, al) * K; ctx.setTransform(cs, sn, -sn, cs, x * bk, y * bk); ctx.drawImage(spr, -S / 2, -S / 2, S, S);
+        });
+        ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+        return true;
+    }
+
+    /* ---- the handover to the reading book, and back ---- */
+    function prints(show) { layer.style.visibility = show ? '' : 'hidden'; }
+    function rv(k) { if (k == null) { vis.classList.remove('reveal'); vis.style.removeProperty('--rv'); } else { vis.classList.add('reveal'); vis.style.setProperty('--rv', k.toFixed(3)); } }
+    function swap(now) { /* the edges have melted: the prints ARE the page photos now, same place, same size */
+        swapped = true; st.fresh = false; inRv = 0; inK = 1; rv(null); vis.classList.remove('wait'); prints(false);
+        relAt = st.hit ? st.hit + 1500 : now; /* a beat to take in the spread and the light before the first page turns */
+    }
+    function unswap(now, es) { /* home on the first spread: the prints are back in their frames, flat and edgeless, ready to peel */
+        swapped = false; homing = false; homed = false; relAt = 0; aw = 0; vo = 1;
+        st.e = 1; st.lf = 0; st.v = 0; st.want = true; st.f0 = -1e9; st.e0 = 1; st.lf0 = 0; st.T = 1; st.inn = true; st.fresh = false; st.hit = 0; st.kb = 0;
+        P.forEach(function (d) { d.a = 1; d.by = 0; d.vy = 0; d.done = true; });
+        vis.classList.add('wait'); prints(true);
+        if (VIEW && !homeClear(now, scrollY / (window.ZF || 1), navBot(), 1, .2)) { /* the peel would cross the words: the photos fade out of the book instead */
+            vo = 0; aw = 2; awT = now; settle(es); outRv = now; rv(1);
+        }
+    }
+    function navBot() { return nav ? Math.max(0, nav.getBoundingClientRect().bottom / (window.ZF || 1)) : 0; }
+
+    function tick() {
+        raf = 0;
+        var now = performance.now(), dt = Math.min(64, now - (lastNow || now)); lastNow = now;
+        if (!on || !G) return;
+        var z = window.ZF || 1, sy = scrollY / z;
+        mx += (tmx - mx) * (1 - Math.exp(-dt / 260)); my += (tmy - my) * (1 - Math.exp(-dt / 260));
+        p += (target - p) * (1 - Math.pow(.88, dt / 16.667)); if (Math.abs(target - p) < .0005) p = target;
+        var lastSy = prevSy; prevSy = sy;
+        var es = ease(p), et = ease(target), busy = p !== target || Math.abs(tmx - mx) + Math.abs(tmy - my) > .002;
+        if (Math.abs(target - tg0) > 1e-4) { tg0 = target; tgAt = now; } /* when the scroll last moved the flight */
+        LV = zr(vis); VIEW = PERSP ? view(sy) : null;
+        var navB = navBot();
+        if (swapped) {
+            if (relAt && !homing && now >= relAt) { relAt = 0; hold(false); }
+            if (et < .6 && !homing) { /* scrolled back: the book turns home to its first spread first */
+                homing = true; homed = false; relAt = 0; hold(true);
+                Promise.resolve(vis.home ? vis.home() : 0).then(function () { homed = true; kick(); }, function () { homed = true; kick(); });
+            }
+            if (homing && homed) { if (et < .6) unswap(now, es); else { homing = homed = false; hold(false); } }
+        }
+        if (!swapped) {
+            hold(true);
+            if (aw === 1) { vo = 1 - clamp((now - awT) / 120); if (vo <= 0) { aw = 2; awT = now; } busy = true; }
+            if (aw === 2) {
+                vo = 0; settle(es); busy = true;
+                if (outRv) { var ko = 1 - clamp((now - outRv) / 220); if (ko > 0) rv(ko); else { outRv = 0; rv(null); } }
+            } else if (aw !== 1 && flight(es, now, dt, et)) busy = true;
+            var sg = scrollOf(st.e, sy); /* the desk drifts up with the flight itself (in step with the scroll once it settles), so a fast scroll never piles the prints up at the top */
+            P.forEach(function (d) {
+                var o = deskAt(d, sg, navB, st.e); d.dx = o[0]; d.dy = o[1];
+                if (navB > 0 && PERSP) { /* in the air under the nav as it comes down: pressed down just clear of it */
+                    var Q = quadOf(d, pose(d, st.e, st.lf, now, d.dx, d.dy)), need = navB + 8 - Math.min(Q[0][1], Q[1][1], Q[2][1], Q[3][1]);
+                    if (need > 0) d.dy += need / Math.max(.25, Math.pow(1 - (d.wt ? clamp((st.e - d.wt) / (1 - d.wt)) : st.e), d.ky));
+                }
+            });
+            if (aw === 2 && !outRv && now - awT >= 140 && now - tgAt >= 120 && Math.abs(target - p) < .01) { /* at rest: bloom back where the scroll puts them */
+                aw = 3; vo = 1; bloom0 = now;
+                P.forEach(function (d) { d.a = 0; d.vy = 0; d.done = false; d.delay = (1 - d.v) * .1 + (d.side ? .03 : 0); d.by = d.rise; });
+                for (var g = 0; g < 3; g++) { /* a rise that stays clear too (half as far, a quarter, then none) */
+                    var ok = true; P.forEach(function (d) { if (ok && !clearOf(quadOf(d, pose(d, st.e, st.lf, now, d.dx, d.dy)), VIEW, 4)) ok = false; });
+                    if (ok) break; P.forEach(function (d) { d.by = g < 2 ? d.by / 2 : 0; });
+                }
+            }
+            var home = !st.want && st.e > es + .004, rev = (et < es - .12 || sy < lastSy - 6) && st.e < 1 && VIEW && VIEW.length; /* going home; or the scroll flung back while they are still in the air, with the words or the nav on screen */
+            if (VIEW && !aw && (rev || (home && !homeClear(now, sy, navB, st.e, st.lf)))) { /* the way home would cross the words */
+                var here = true; P.forEach(function (d) { if (here && !clearOf(quadOf(d, pose(d, st.e, st.lf, now, d.dx, d.dy)), VIEW, 2)) here = false; });
+                goAway(now, here);
+            }
+            var cap = !st.inn; if (vis.classList.contains('nocap') !== cap) vis.classList.toggle('nocap', cap); /* the caption prints when all four are in */
+            var cut = false;
+            P.forEach(function (d) { if (place(d, now, dt)) busy = true; if (d.cut) cut = true; });
+            if (cut && (aw === 1 || (!aw && (home || rev)))) { goAway(now, false); P.forEach(function (d) { d.el.style.opacity = '0'; }); } /* one cut on the way home: all four go at once */
+            if (aw === 3 && P.every(function (d) { return d.done; })) aw = 0;
+            if (st.inn && st.fresh && !aw) {
+                if (!st.hit) swap(now); /* nothing to melt: straight to the book */
+                else if (now - st.hit >= 1080) { /* the edges have melted: the book's photos come up under the prints, then the prints go */
+                    if (!inRv) inRv = now; /* first the photos come up under the prints, then the prints fade off them: no edge jumps */
+                    var ki = clamp((now - inRv) / 150), ko = clamp((now - inRv - 150) / 150);
+                    if (ko >= 1) swap(now); else { rv(ki); inK = 1 - ko; busy = true; }
+                }
+            } else if (inRv) { inRv = 0; inK = 1; rv(null); }
+        } else if (vis.classList.contains('nocap')) vis.classList.remove('nocap');
+        armed = true;
+        if (fxTick(now, dt)) busy = true;
+        if (swapped && (relAt || homing)) busy = true;
+        if (!swapped && heroOn) busy = true; /* the prints float while they are on screen */
+        if (busy) raf = requestAnimationFrame(tick); else lastNow = 0;
+    }
+    function kick() { if (!raf && on) raf = requestAnimationFrame(tick); }
+
+    var first = true;
+    function enable() {
+        if (on) return; on = true; armed = false;
+        root.classList.add('fit'); vis.classList.add('nocap');
+        measure(); onScroll(); p = target;
+        var es = ease(p);
+        aw = 0; vo = 1; outRv = 0; inRv = 0; inK = 1; rv(null);
+        if (!first) { /* back from a narrow window: the book may be on any spread, so it is the scroll-back path */
+            swapped = true; homing = false; homed = false; relAt = 0; vis.classList.remove('wait'); prints(false); hold(false);
+            P.forEach(function (d) { d.a = 1; d.by = 0; d.vy = 0; d.done = true; });
+            tick(); return;
+        }
+        first = false; swapped = false; st.fresh = false; vis.classList.add('wait'); prints(true); hold(true);
+        if (es < .3) { bloom0 = 0; P.forEach(function (d) { d.a = 0; d.by = d.rise; d.vy = 0; d.done = false; d.delay = .22 + (1 - d.v) * .14 + (d.side ? .04 : 0); }); }
+        else P.forEach(function (d) { d.a = 1; d.by = 0; d.vy = 0; d.done = true; }); /* loaded part way down: no bloom (and past the strike, no burst) */
+        tick();
+        /* bloom once the photos can be drawn (at most 2.5 s), so a print never blooms in empty */
+        if (es < .3) Promise.race([new Promise(function (r) { setTimeout(r, 2500); }), Promise.all(P.map(function (d) { return d.img.decode ? d.img.decode().catch(function () {}) : 0; }))])
+            .then(function () { if (on && !bloom0) { bloom0 = performance.now(); kick(); } });
+    }
+    function disable() { /* the window got narrow: the plain reading book, as on phones */
+        on = false;
+        root.classList.remove('fit'); vis.classList.remove('wait'); vis.classList.remove('nocap'); prints(false);
+        fxOff(); aw = 0; vo = 1; outRv = 0; inRv = 0; inK = 1; rv(null);
+        hold(false);
+    }
+    var ready = false;
+    function start() {
+        if (ready) return; ready = true;
+        if (wide.matches) enable(); else disable();
+    }
+    /* the book stays on its first spread from the start, waiting for the prints */
+    vis.hold = true; vis.classList.add('wait'); vis.classList.add('nocap');
+    (document.fonts ? document.fonts.ready : Promise.resolve()).then(start);
+    setTimeout(start, 1500);
+    addEventListener('scroll', function () { if (on) onScroll(); }, { passive: true });
+    addEventListener('resize', function () {
+        if (!ready) return;
+        if (!wide.matches) { if (on) disable(); return; }
+        if (!on) { enable(); return; }
+        measure(); onScroll(); kick();
+    });
+    if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { heroOn = es[0].isIntersecting; kick(); }).observe(box);
+})();
+</script>
+<script>// A little depth below the hero. The middle of each photo is its original position.
+(function () {
+  if (!CSS.supports('translate', '0 1px')) return;
+  var reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  var items = [], active = new Set(), frame = 0, measuring = 0, height = innerHeight;
+  var groups = [
+    ['#stories .vgrid.people .vt', [28, 44, 32, 24]],
+    ['#how .step .vis', [28, 40, 28]],
+    ['#pricing .pfp-book', [32]],
+    ['#pricing .pfp-cbook', [48]] // the closed book on the option page (boss 3 Dec: "what happened to parallax scroll")
+  ];
+  groups.forEach(function (group) {
+    document.querySelectorAll(group[0]).forEach(function (el, i) {
+      // Translate composes with transform. Leave a wrapper alone if it already uses it.
+      var s = getComputedStyle(el);
+      var original = { transform: s.transform, translate: s.translate,
+        animation: s.animation, transition: s.transition };
+      var transitions = s.transitionProperty.split(',');
+      var timed = s.transitionDuration.split(',').some(function (t) { return parseFloat(t) > 0; });
+      if (s.translate !== 'none' || s.animationName !== 'none' ||
+          (timed && transitions.some(function (p) { return /^(all|translate)$/.test(p.trim()); }))) return;
+      var item = { el: el, travel: group[1][i % group[1].length], y: 0, center: 0,
+        span: 1, low: 0, high: 0, original: original };
+      items.push(item);
+      el.classList.add('parallax-shift');
+    });
+  });
+  if (!items.length) return;
+
+  function write(item, y) {
+    if (Math.abs(y) < .001) y = 0;
+    if (item.y === y) return;
+    item.y = y;
+    item.el.style.setProperty('--parallax-y', y.toFixed(3) + 'px');
+  }
+  function update() {
+    frame = 0;
+    var scroll = window.scrollY;
+    active.forEach(function (item) {
+      var y = (item.center - scroll - height / 2) / item.span * item.travel;
+      write(item, Math.max(item.low, Math.min(item.high, y)));
+    });
+  }
+  function queue() { if (!frame && !measuring) frame = requestAnimationFrame(update); }
+
+  function measure() {
+    measuring = 0;
+    height = innerHeight;
+    var scroll = window.scrollY, scale = innerWidth < 600 || reduced.matches ? 0 : innerWidth <= 900 ? .5 : 1;
+    // Clear all offsets before measuring. Reads stay here, never in the scroll frame.
+    items.forEach(function (item) { write(item, 0); });
+    var text = Array.from(document.querySelectorAll('h1,h2,h3,h4,p,li,a,button,summary,blockquote,figcaption,.pfp-r'))
+      .filter(function (el) {
+        return el.textContent.trim() && !el.closest('.opener,nav') &&
+          !items.some(function (item) { return item.el.contains(el) || el.contains(item.el); });
+      }).map(function (el) { return { el: el, r: el.getBoundingClientRect() }; })
+      .filter(function (t) { return t.r.width && t.r.height; });
+    items.forEach(function (item) {
+      var r = item.el.getBoundingClientRect(), half = item.travel * scale / 2;
+      item.center = r.top + scroll + r.height / 2;
+      item.span = height + r.height;
+      item.low = -half; item.high = half;
+      // Keep 24 px from unrelated copy. Reserve extra space for the book's boards.
+      var edge = item.el.matches('.pfp-book, .pfp-cbook') ? 16 : 0;
+      var owner = item.el.closest('.step');
+      text.forEach(function (t) {
+        if (owner && owner.contains(t.el)) return;
+        var dx = Math.max(0, t.r.left - r.right - edge, r.left - edge - t.r.right);
+        if (dx >= 24) return;
+        var gap = Math.sqrt(24 * 24 - dx * dx) + 1;
+        if (t.r.bottom <= r.top - edge) item.low = Math.max(item.low, t.r.bottom + gap - r.top + edge);
+        else if (t.r.top >= r.bottom + edge) item.high = Math.min(item.high, t.r.top - gap - r.bottom - edge);
+        else { item.low = 0; item.high = 0; }
+      });
+      // An existing tight gap must not shift the approved rest position.
+      item.low = Math.min(0, item.low); item.high = Math.max(0, item.high);
+    });
+    update();
+  }
+  function remeasure() {
+    if (frame) { cancelAnimationFrame(frame); frame = 0; }
+    if (!measuring) measuring = requestAnimationFrame(measure);
+  }
+
+  var observer = 'IntersectionObserver' in window ? new IntersectionObserver(function (entries) {
+    entries.forEach(function (entry) {
+      var item = items.find(function (i) { return i.el === entry.target; });
+      if (entry.isIntersecting) active.add(item);
+      else active.delete(item);
+    });
+    queue();
+  }, { rootMargin: '160px 0px' }) : null;
+  items.forEach(function (item) {
+    if (observer) observer.observe(item.el);
+    else active.add(item);
+  });
+  window.addEventListener('scroll', queue, { passive: true });
+  window.addEventListener('resize', remeasure);
+  window.addEventListener('load', remeasure, { once: true });
+  document.addEventListener('load', function (e) { if (e.target.tagName === 'IMG') remeasure(); }, true);
+  if (document.fonts) {
+    document.fonts.ready.then(remeasure);
+    document.fonts.addEventListener('loadingdone', remeasure);
+  }
+  reduced.addEventListener('change', function () {
+    items.forEach(function (item) { write(item, 0); });
+    remeasure();
+  });
+  if ('ResizeObserver' in window) {
+    var sizes = new ResizeObserver(remeasure);
+    document.querySelectorAll('section,footer').forEach(function (el) { sizes.observe(el); });
+  }
+  measure();
+})();
+</script>
+<script>// H1's ente.com product-card doodle hover (new-landing/cards.js), ported to the green pricing panel (parts/pattern-hover.css):
+// a soft light follows the cursor and the doodles drift toward it. Same numbers as H1's card. Mouse and trackpad only.
+(function () {
+  var card = document.querySelector('.pfp-panel');
+  if (!card) return;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+  var tx = 0, ty = 0, mx = 0, my = 0, dx = 0, dy = 0, raf = 0, on = false;
+  function step() {
+    mx += (tx - mx) * 0.18; my += (ty - my) * 0.18;
+    var w = card.offsetWidth, h = card.offsetHeight;
+    var gx = on ? (tx / w - 0.5) * 16 : 0, gy = on ? (ty / h - 0.5) * 16 : 0;
+    dx += (gx - dx) * 0.08; dy += (gy - dy) * 0.08;
+    card.style.setProperty('--mx', mx.toFixed(1) + 'px'); card.style.setProperty('--my', my.toFixed(1) + 'px');
+    card.style.setProperty('--dx', dx.toFixed(2) + 'px'); card.style.setProperty('--dy', dy.toFixed(2) + 'px');
+    var moving = Math.abs(tx - mx) + Math.abs(ty - my) + Math.abs(gx - dx) + Math.abs(gy - dy) > 0.2;
+    raf = moving ? requestAnimationFrame(step) : 0;
+  }
+  function kick() { if (!raf) raf = requestAnimationFrame(step); }
+  card.addEventListener('pointerenter', function (e) {
+    var r = card.getBoundingClientRect(); tx = mx = e.clientX - r.left; ty = my = e.clientY - r.top; on = true; kick();
+  });
+  card.addEventListener('pointermove', function (e) {
+    var r = card.getBoundingClientRect(); tx = e.clientX - r.left; ty = e.clientY - r.top; kick();
+  });
+  card.addEventListener('pointerleave', function () { on = false; kick(); });
+})();
+</script>
+<script>// How it works step 1 (parts/s1-start.css): hold the loop on its first frame until the card is on screen, then play.
+(function () {
+  var s = document.querySelector('.step.s1');
+  if (!s) return;
+  if (!('IntersectionObserver' in window)) { s.classList.add('s1-go'); return; }
+  var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { s.classList.add('s1-go'); io.disconnect(); } }); }, { threshold: .5 });
+  io.observe(s);
+})();
+</script>
+<script>/* How it works, card 3 ("Preview and order."): the book and its page turn (boss 2 Dec: "put an agent to improve page
+   flip"). The card's turn used to be the live page's paper leaf (paperLeaf / bendTurn): six strips curling 22 degrees,
+   a flat grey page mid-turn with a band at every strip, white lines across the photos at the joins in Safari, and no
+   shadow on the page under it. It is now a layflat page like the hero's and the pricing book's (build.py 3d): a stiff
+   board in three pieces (a hinge strip at the spine, the body, the tip) flexing about 6 degrees in all, that swings on
+   the spine, shows its thickness at its free edge, catches the window light as it lifts, keeps its back in its own
+   shade until it lies down, and throws a shadow on the page under it that stays on that page. The engine is this
+   card's own copy, so a change to the hero's turn never breaks the card. The live page's script for card 3 stops before
+   the book (build.py s3); the section's play switch and the other cards are untouched. Styles: parts/s3-flip.css. */
+(function () {
+    var sec = document.querySelector('.steps'), book = sec && sec.querySelector('.s3 .book3');
+    if (!book) return;
+    /* each spread is drawn from the app's layouts (25 mm margins, 1 mm gaps on a 210 mm page), as before */
+    var M = 11.905, G = .451, C = 76.19, H = (C - G) / 2;
+    var L = { full: [[0, 0, 100, 100]], one: [[M, M, C, C]], side: [[M, M, H, C], [M + H + G, M, H, C]], stack: [[M, M, C, H], [M, M + H + G, C, H]],
+              grid: [[M, M, H, H], [M + H + G, M, H, H], [M, M + H + G, H, H], [M + H + G, M + H + G, H, H]] };
+    var spreads = [
+        [['side', ['img/s/bench.jpg', 'img/s/bike.jpg']], ['one', ['img/s/cat-face.jpg']]],
+        [['one', ['img/s/lake.jpg']], ['stack', ['img/s/pancakes.jpg', 'img/s/park.jpg']]],
+        [['grid', ['img/s/ducks.jpg', 'img/s/pizza.jpg', 'img/s/cat-bed.jpg', 'img/s/books.jpg']], ['full', ['img/s/path.jpg']]]
+    ];
+    function page(def) {
+        return L[def[0]].map(function (r, k) {
+            return '<div class="p" style="left:' + r[0] + '%;top:' + r[1] + '%;width:' + r[2] + '%;height:' + r[3] + '%"><img src="' + def[1][k] + '" alt=""></div>';
+        }).join('');
+    }
+    var pl = book.querySelector('.pg3.l'), pr = book.querySelector('.pg3.r'), n = spreads.length;
+
+    /* The turning page: three pieces (SEG of the page width), the joins in the page's blank margins (the photos start
+       11.9% in). Each piece has a front and a back, and each of those six is a flat sibling in its piece's own place on
+       the page, turning on the spine (its origin) and carrying the whole chain of turns in its own transform (chain):
+       the page's turn on the spine, then the flex at each join up to it. Nested inside each other in 3D (preserve-3d),
+       Chrome drew the photos soft from the first frame of a turn until it landed, and a grey hairline showed at the
+       first join as it lifted; a back drawn mirrored by a transform of its own inside the turning piece came out soft
+       too. Each face reaches a little past its piece so neighbours overlap (BLEED), and shows its slice of one
+       full-page copy of its side, so a photo runs on unbroken across the pieces. The free edge carries the page's
+       thickness (.t3-ed, a flat sibling on the tip's chain); the hinge side darkens as the page stands up and its hinge
+       curls into the spine (.t3-bd, on the whole page copy so it runs on across the pieces). */
+    var SEG = [.08, .84, .08], X = SEG.map(function (s, k) { return SEG.slice(0, k).reduce(function (a, b) { return a + b; }, 0); });
+    /* The depth, in page widths: 2880px for a 240px page. The hero's ratio (3.8, 1800px over its 471px page) made this
+       small page swell 42px past the top and bottom of the book as it stood up, twice the card's old turn; at 12 it stays
+       within about 11px, close to the ivory boards' own reach, and still reads as a page turning in depth. */
+    var DEPTH = 12;
+    /* How far the body's and the tip's faces reach back over the piece before them (they are drawn over it). With 1px,
+       a page standing steep shrank the overlap to under a device pixel and Chrome drew a dark hairline at the join. The
+       outer edges reach 1px, as before, so a page at rest covers no more of the page block than it did. */
+    var BLEED = 3;
+    function sheet(fd, bd) {
+        var host = document.createElement('div'), h = '', front = page(fd), back = page(bd);
+        host.className = 'leaf3 t3';
+        SEG.forEach(function (s, k) {
+            /* bl, br: how far the face reaches past its piece toward the spine and toward the free edge */
+            var x0 = X[k], u0 = 1 - x0 - s, bl = k ? BLEED : 1, br = 1, pw = '(100% - ' + (bl + br) + 'px)', wid = 'width:calc(' + pw + ' / ' + s + ')',
+                box = 'left:' + (x0 * 100).toFixed(4) + '%;width:' + (s * 100).toFixed(4) + '%;transform-origin:' + (-x0 / s * 100).toFixed(4) + '% 50%',
+                fc = '<div class="t3-fc" style="left:-' + bl + 'px;right:-' + br + 'px">',
+                lf = 'left:calc(' + pw + ' * ' + (-x0 / s).toFixed(6) + ' + ' + bl + 'px)', lb = 'left:calc(' + pw + ' * ' + (-u0 / s).toFixed(6) + ' + ' + bl + 'px)',
+                /* The paper runs to the face's own edges, so at a join the piece drawn on top hides the one under it
+                   and the two pieces' shading is never doubled over the overlap (a grey line at the join as the page
+                   lifted, when the paper stopped half a pixel short of it). The joins lie in the page's blank margins,
+                   except on a full-bleed page, which has no paper at all: where a face's edge cut a photo lying on
+                   paper, WebKit (Playwright's build here) drew a light line across the photo. A turning page's photos
+                   have no grey placeholder behind them either (they are decoded before it shows). */
+                paF = fd[0] === 'full' ? '' : '<i class="t3-pa"></i>', paB = bd[0] === 'full' ? '' : '<i class="t3-pa"></i>';
+            h += '<div class="t3-pc t3-s' + k + ' f" style="' + box + '">' + fc + '<div class="t3-pg f" style="' + lf + ';' + wid + '">' + paF + front + '<i class="t3-bd"></i><i class="t3-gl"></i></div><i class="t3-sh"></i></div></div>' +
+                 '<div class="t3-pc t3-s' + k + ' b" style="' + box + '">' + fc + '<div class="t3-pg b" style="' + lb + ';' + wid + '">' + paB + back + '<i class="t3-bd"></i></div><i class="t3-sh"></i></div></div>';
+        });
+        host.innerHTML = h + '<i class="t3-ed"></i>';
+        return { el: host, f: [].slice.call(host.querySelectorAll('.t3-pc.f')), b: [].slice.call(host.querySelectorAll('.t3-pc.b')), ed: host.querySelector('.t3-ed') };
+    }
+    function pageW() { return book.getBoundingClientRect().width / 2 || 240; }
+    /* the depth is in each face's own transform, from the middle of the spine, so all the faces share one eye point and
+       none of them needs a 3D parent */
+    function persp(w) { return 'perspective(' + Math.round(DEPTH * w) + 'px) '; }
+    /* One face's whole transform, about the spine: the depth, the page's turn on the spine (lifted a hair off the page
+       under it mid-turn), then for every join up to this piece a step out to the join and the flex there, and back to
+       the face's own place. A back is turned over about its piece's middle, so it reads the right way round once its
+       piece has turned past edge on. Steps are in % of the piece's own width, so a page at rest follows the book when the
+       window is resized; at rest every turn is 0 and every step cancels, so a still page sits exactly where the layout
+       puts it (a step left over there made Chrome resample its photos). Every pose of a face uses the same list of
+       functions, so its frames blend function by function. */
+    function chain(P, base, z, d, k, back) {
+        var s = SEG[k], tx = function (v) { return ' translateX(' + (100 * v / s).toFixed(4) + '%)'; },
+            t = P + 'rotateY(' + base.toFixed(3) + 'deg) translateZ(' + z.toFixed(2) + 'px)';
+        for (var j = 1; j <= k; j++) t += tx(X[j] - X[j - 1]) + ' rotateY(' + d[j].toFixed(3) + 'deg)';
+        return t + (back ? tx(s / 2) + ' rotateY(180deg)' + tx(-X[k] - s / 2) : tx(-X[k]));
+    }
+    /* the thickness strip: the tip's chain in px (it shows only while the page turns), then out to the free edge and
+       turned square to the page, centred on it */
+    function edge(P, base, z, d, w) {
+        var t = P + 'rotateY(' + base.toFixed(3) + 'deg) translateZ(' + z.toFixed(2) + 'px)';
+        for (var j = 1; j < SEG.length; j++) t += ' translateX(' + (SEG[j - 1] * w).toFixed(3) + 'px) rotateY(' + d[j].toFixed(3) + 'deg)';
+        return t + ' translateX(' + (SEG[SEG.length - 1] * w).toFixed(3) + 'px) rotateY(90deg) translateX(-50%)';
+    }
+
+    /* One turn, right to left, all on the animations' own timeline (nothing on timers), so every frame is the same
+       whatever the frame rate. The hinge strip turns on the spine; the body flexes up to 4.5 degrees on it and the tip
+       a further 1.5 on the body: ahead as it lifts, behind as it lands. One shade for the whole page, from the body's
+       angle, so the overlaps between pieces are never a lighter line. Which face is drawn switches at the instant each
+       piece stands edge on. */
+    function turn(sh, D, E, castL, castR) {
+        var t = sh.el, K = 40, KE = 360, n3 = SEG.length, BEND = [0, 4.5, 1.5], from = 0, to = -180, R = Math.PI / 180,
+            w = pageW(), PX = Math.round(DEPTH * w), P = persp(w), AL = 25 * R, REST = Math.cos(AL),
+            c01 = function (v) { return +Math.min(1, Math.max(0, v)).toFixed(3); };
+        t.style.setProperty('--th', Math.max(2, Math.round(w * .0065)) + 'px');
+        /* base: the hinge strip's angle; d: the flex at each join; phi: piece k's own angle; z: the lift off the page */
+        function at(p, k) { var s = -Math.sin(2 * Math.PI * p), base = from + (to - from) * p, phi = base, d = [0];
+            for (var j = 1; j < BEND.length; j++) { d.push(s * BEND[j]); if (j <= k) phi += s * BEND[j]; }
+            return { base: base, d: d, phi: phi, z: 2 * Math.sin(Math.PI * p) }; }
+        /* The light and shade on the page (its shade, the hinge's curl, the sheen) are turned up and down by their colour,
+           so they are painted with the page each frame. Faded by an opacity of their own, each went on a layer of its own
+           in Chrome, and where one piece's shading met the next one's that drew a faint line at the join, up to 7
+           levels. */
+        var sh3 = function (v) { return 'rgba(18, 14, 10, ' + (.18 * v).toFixed(4) + ')'; };
+        var o = { duration: D, easing: E, fill: 'forwards' }, last, fs = [], bs = [], gl = [], cr = [], cl = [], bd = [], et = [], eo = [];
+        for (var i = 0; i <= K; i++) {
+            var lf = Math.cos(-at(i / K, 1).phi * R - AL);
+            fs.push({ offset: i / K, color: sh3(c01((REST - lf) * 1.4)) });                    /* the face darkens as it turns edge on */
+            bs.push({ offset: i / K, color: sh3(c01((REST + lf) / (REST + Math.sin(AL)))) });  /* the back comes out of its shade as it lies down */
+        }
+        for (var k = 0; k < n3; k++) {
+            var tf = [], tb = [];
+            for (var i = 0; i <= K; i++) { var p = i / K, q = at(p, k); tf.push({ offset: p, transform: chain(P, q.base, q.z, q.d, k) }); tb.push({ offset: p, transform: chain(P, q.base, q.z, q.d, k, 1) }); }
+            var c = .5; for (var j = 1; j <= 400; j++) { var q0 = at((j - 1) / 400, k).phi + 90, q1 = at(j / 400, k).phi + 90; if (q0 * q1 <= 0) { c = (j - 1 + q0 / (q0 - q1)) / 400; break; } }
+            var show = [{ visibility: 'visible' }, { visibility: 'visible', offset: c }, { visibility: 'hidden', offset: c }, { visibility: 'hidden' }],
+                hide = [{ visibility: 'hidden' }, { visibility: 'hidden', offset: c }, { visibility: 'visible', offset: c }, { visibility: 'visible' }];
+            var f = sh.f[k], b = sh.b[k];
+            f.animate(show, o); b.animate(hide, o);
+            f.querySelector('.t3-sh').animate(fs, o); b.querySelector('.t3-sh').animate(bs, o);
+            f.animate(tf, o); last = b.animate(tb, o);
+        }
+        for (var i = 0; i <= K; i++) {
+            /* ae: how far the free edge has swung (0 lying on the right, pi on the left); h: how high it stands; xp: where
+               it is on screen, in page widths from the spine, in the turn's perspective */
+            var p = i / K, q = at(p, n3 - 1), ae = -q.phi * R, h = Math.sin(ae), right = ae <= Math.PI / 2,
+                xp = Math.abs(Math.cos(ae)) * PX / (PX - w * h);
+            et.push({ offset: p, transform: edge(P, q.base, q.z, q.d, w) });
+            /* the hinge curls most while the page stands */
+            bd.push({ offset: p, color: 'rgba(18, 14, 10, ' + (.2 * c01(Math.pow(Math.sin(-at(p, 0).base * R), .8))).toFixed(4) + ')' });
+            gl.push({ offset: p, color: 'rgba(255, 255, 255, ' + (.24 * c01((Math.cos(-at(p, 1).phi * R - AL) - REST) / (1 - REST) * .7)).toFixed(4) + ')' }); /* a sheen just after it lifts */
+            /* the shadow on the page under it: darkest right at its edge and fading outward, tight and dark while it is
+               low, wider and softer as it rises, gone as it lies flat. Standing up, the page shades the gutter on both
+               sides: the shadow passes from the right page to the left between 70 and 110 degrees, never jumping. */
+            var a = Math.max(0, xp - .015).toFixed(4), sb = (.045 + .2 * h).toFixed(4), so = Math.min(1, 6 * h) * (1 - .35 * h),
+                wr = Math.min(1, Math.max(0, (110 - ae / R) / 40)), wl = 1 - wr;
+            cr.push({ offset: p, transform: 'translateX(' + (right ? a * 100 : 0) + '%) scaleX(' + sb + ')', opacity: c01(.36 * so * wr) });
+            cl.push({ offset: p, transform: 'translateX(' + (right ? 0 : -a * 100) + '%) scaleX(' + sb + ')', opacity: c01(.34 * so * wl) });
+        }
+        /* the thickness shows once the page is off the page under it, and goes within 3 degrees of edge on, where it
+           would be all that is drawn of the page: a pale stick across the spine */
+        for (var i = 0; i <= KE; i++) {
+            var ad = -at(i / KE, n3 - 1).phi;
+            eo.push({ offset: i / KE, opacity: c01(Math.min(Math.sin(ad * R) * 12, (Math.abs(ad - 90) - 3) / 3)) });
+        }
+        t.querySelectorAll('.t3-gl').forEach(function (g) { g.animate(gl, o); });
+        t.querySelectorAll('.t3-bd').forEach(function (g) { g.animate(bd, o); });
+        sh.ed.animate(et, o); sh.ed.animate(eo, o);
+        castR.animate(cr, { duration: D, easing: E }); castL.animate(cl, { duration: D, easing: E });
+        return last.finished;
+    }
+
+    /* the shadows it throws, each in a box the size of its page, so they never reach the boards */
+    function cast(side) { var c = document.createElement('i'), s = document.createElement('i'); c.className = 't3-cc ' + side; s.className = 't3-cast'; c.appendChild(s); book.appendChild(c); return s; }
+
+    function spr(k) { return spreads[((k % n) + n) % n]; }
+    var orig = book.querySelector('.leaf3');
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches || !book.animate) { /* a still open spread */
+        pl.innerHTML = page(spr(0)[0]); pr.innerHTML = page(spr(0)[1]); orig.remove(); return;
+    }
+    var castL = cast('l'), castR = cast('r');
+
+    /* Every page that shows is a turning page, at rest or landed, never a still page swapped in for one: a page drawn
+       in 3D sits up to a device pixel off the same page drawn flat, so a swap as it landed made the photos jump. Like a
+       real book, the next page already lies under the one about to turn, and a page that has landed stays as the left
+       page until the next one lands on it. The still pages underneath stay blank paper with their page block. */
+    function leafFor(k) { return sheet(spr(k)[1], spr(k + 1)[0]); } /* page k's right side on the front, page k+1's left on the back */
+    /* A resting page is held by a paused animation that shows its pose. Its last keyframe is the page standing upright,
+       where a turn draws it biggest: WebKit draws an animated page at the largest size any of its keyframes reaches
+       (seen in Playwright's WebKit; not yet checked in a real Safari), so a resting page and a turning one are drawn at
+       the same sharpness there. */
+    function still(e, t, peak) { e.animate([{ transform: t }, { transform: peak || t }], { duration: 1000, fill: 'forwards' }).pause(); }
+    function pose(sh, landed, z) {
+        var P = persp(pageW()), d = [0, 0, 0], b0 = landed ? -180 : 0;
+        sh.el.style.zIndex = z;
+        for (var k = 0; k < SEG.length; k++) {
+            still(sh.f[k], chain(P, b0, 0, d, k), chain(P, -90, 2, d, k)); still(sh.b[k], chain(P, b0, 0, d, k, 1), chain(P, -90, 2, d, k, 1));
+            sh.f[k].style.visibility = landed ? 'hidden' : 'visible';
+            sh.b[k].style.visibility = landed ? 'visible' : 'hidden';
+        }
+    }
+    var i = 0, prev = leafFor(-1), cur = leafFor(0), next = leafFor(1);
+    pl.innerHTML = ''; pr.innerHTML = '';
+    orig.replaceWith(prev.el, next.el, cur.el);
+    pose(prev, true, 2); pose(next, false, 1); pose(cur, false, 2);
+
+    /* the book on whole device pixels before every turn (a nudge of at most 3px, as the live card did), so the photos
+       on the pages stay sharp */
+    function snap() {
+        var s = book.style, d = window.devicePixelRatio || 1, px = function (v) { return v.toFixed(4) + 'px'; };
+        s.setProperty('--sw', '0px'); s.setProperty('--sx', '0px'); s.setProperty('--sy', '0px');
+        var r = book.getBoundingClientRect();
+        s.setProperty('--sw', px(Math.round(r.width * d / 12) * 12 / d - r.width));
+        r = book.getBoundingClientRect();
+        s.setProperty('--sx', px(Math.round((r.left + scrollX) * d) / d - scrollX - r.left));
+        s.setProperty('--sy', px(Math.round((r.top + scrollY) * d) / d - scrollY - r.top));
+    }
+    snap(); addEventListener('resize', snap);
+    if (window.ResizeObserver) { var ro = new ResizeObserver(function () { snap(); }); ro.observe(book.parentNode); ro.observe(document.body); }
+
+    function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+    function playing() { return new Promise(function (r) { (function chk() { if (sec.classList.contains('play') && !document.hidden) r(); else setTimeout(chk, 200); })(); }); }
+    /* a photo is decoded before it can be seen, so a page never arrives empty (at most 2 s, so it never stalls) */
+    function decoded(root) {
+        return Promise.race([wait(2000), Promise.all([].map.call(root.querySelectorAll('img'), function (im) { return im.decode ? im.decode().catch(function () {}) : 0; }))]);
+    }
+
+    var E = 'cubic-bezier(.65, 0, .35, 1)', D = 1300, PAUSE = 1500;
+    (async function () {
+        await decoded(book);
+        for (;;) {
+            await wait(PAUSE); await playing();
+            snap();
+            var after = leafFor(i + 2), ready = decoded(after.el);
+            cur.el.style.zIndex = 4;                        /* over everything while it turns, the shadows included */
+            /* the page it will land on hides itself just before it is covered (it lies flat by then, under the margin of
+               the one landing), so two landed pages never share the spine's last pixel */
+            prev.el.querySelectorAll('.t3-pc.b').forEach(function (f) { f.animate([{ visibility: 'visible' }, { visibility: 'visible', offset: .95 }, { visibility: 'hidden', offset: .95 }, { visibility: 'hidden' }], { duration: D, fill: 'forwards' }); });
+            await turn(cur, D, E, castL, castR);
+            /* it is the left page now: its turn is let go and it is held in the same paused pose as every resting page
+               (see still), so it is drawn exactly as it was on landing; the page it covers goes */
+            cur.el.getAnimations({ subtree: true }).forEach(function (x) { x.cancel(); }); pose(cur, true, 2); prev.el.remove();
+            next.el.style.zIndex = 2;                       /* the page it uncovered is the next to turn */
+            await ready;
+            pose(after, false, 1); next.el.before(after.el); /* and the one after that waits under it */
+            prev = cur; cur = next; next = after; i++;
+        }
+    })();
+})();
+</script>
+<script>/* the photos heading: one example at a time turns green, only while the heading is on screen */
+(function () {
+    var h = document.querySelector('.v-lead.vh'); if (!h) return;
+    var items = [].slice.call(h.querySelectorAll('.vh-i'));
+    items[0].classList.add('on'); /* still state (reduced motion): the trip, the one the photos show, in green */
+    if (items.length < 2 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    h.classList.add('vh-anim', 'vh-still'); void h.offsetWidth; h.classList.remove('vh-still');
+    var k = 0, timer = 0, on = false;
+    function next() {
+        var a = items[k]; k = (k + 1) % items.length; var b = items[k];
+        a.classList.remove('on'); b.classList.add('on');
+    }
+    function run() { clearInterval(timer); if (on) timer = setInterval(next, 3100); }
+    if (!('IntersectionObserver' in window)) { on = true; run(); return; }
+    new IntersectionObserver(function (e) { on = e[e.length - 1].isIntersecting; run(); }).observe(h);
+})();</script>
 </body>
 </html>
